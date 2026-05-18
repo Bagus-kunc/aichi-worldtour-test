@@ -1,12 +1,12 @@
 <template>
-  <div class="flex flex-col grow">
+  <div v-if="type" class="flex flex-col grow">
     <HeaderBar>
       <p
         v-if="settings?.prize?.step_2?.[type]?.data?.page_title"
         style="text-shadow: 0 3px 3px rgba(0, 0, 0, 0.16)"
         class="text-exd-gray-scorpion font-bold text-exd-1824.52"
       >
-        {{ settings?.prize?.step_2?.[type]?.data?.page_title_2 }}
+        {{ pageTitle }}
       </p>
     </HeaderBar>
 
@@ -14,16 +14,16 @@
       class="flex flex-col justify-between !bg-no-repeat h-full !bg-cover !bg-center gap-6 px-3 grow"
       :style="{
       background:
-        settings?.prize?.step_2?.[type]?.data?.background_page_2.type === 'image'
-          ? `url(${settings?.prize?.step_2?.[type]?.data?.background_page_2.value})`
-          : settings?.prize?.step_2?.[type]?.data?.background_page_2.value,
+        backgroundPage?.type === 'image'
+          ? `url(${backgroundPage?.value})`
+          : backgroundPage?.value,
       }"
     >
       <div class="flex flex-col mt-32 grow">
         <p
           class="mt-8 font-semibold text-center text-exd-gray-scorpion text-exd-1416"
         >
-          {{ settings?.prize?.step_2?.[type]?.data?.sub_title_2 }}
+          {{ subTitle || pageSubTitle }}
         </p>
       </div>
     </div>
@@ -31,13 +31,9 @@
       <SolidButton
         :on-click="handleClick"
         :has-loading="isLoading"
-        :bgColor="
-          settings?.prize?.step_2?.[type]?.data?.button_and_text_color_2?.background
-        "
-        :textColor="
-          settings?.prize?.step_2?.[type]?.data?.button_and_text_color_2?.color
-        "
-        :label="settings?.prize?.step_2?.[type]?.data?.button_text_2"
+        :bgColor="buttonColor?.background"
+        :textColor="buttonColor?.color"
+        :label="buttonText"
         has-bottom
       />
     </div>
@@ -57,6 +53,19 @@ const isLoading = ref(false)
 const settings = useState('settings')
 
 const type = ref('')
+
+const prizeData = computed(() => settings.value?.prize?.step_2?.[type.value]?.data)
+
+const backgroundPage = computed(() => prizeData.value?.background_page_2 || prizeData.value?.background_page)
+
+const pageTitle = computed(() => prizeData.value?.page_title_2 || prizeData.value?.page_title)
+
+const subTitle = computed(() => prizeData.value?.sub_title_2 || prizeData.value?.sub_title)
+const pageSubTitle = computed(() => prizeData.value?.page_sub_title_2 || prizeData.value?.page_sub_title)
+
+const buttonColor = computed(() => prizeData.value?.button_and_text_color_2 || prizeData.value?.button_and_text_color)
+
+const buttonText = computed(() => prizeData.value?.button_text_2 || prizeData.value?.button_text)
 
 const saveSpin = async () => {
   if (!isSpin) return

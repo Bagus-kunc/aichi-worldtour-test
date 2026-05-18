@@ -1,32 +1,49 @@
 <template>
   <div
     @touchmove.prevent
-    class="flex flex-col grow !bg-no-repeat !bg-cover !bg-center justify-between relative overflow-hidden cursor-pointer"
-    :style="{
-      background:
-        settings?.gacha?.user_tap_splash_screen?.background.type === 'image'
-          ? `url(${settings?.gacha?.user_tap_splash_screen?.background.value})`
-          : settings?.gacha?.user_tap_splash_screen?.background.value
-    }"
+    class="flex flex-col grow justify-between relative overflow-hidden cursor-pointer min-h-svh"
     @click="handleShowModal"
   >
-    <div class="flex flex-col items-center justify-end h-full">
+    <!-- container scrollable -->
+    <div v-if="tapSplashScreen && isBackgroundReady" class="flex flex-col grow !bg-no-repeat !bg-center !bg-[length:100%_100%]" :style="{
+      background:
+        tapSplashScreen?.background.type === 'image'
+          ? `url(${tapSplashScreen?.background.value})`
+          : tapSplashScreen?.background.value
+    }"></div>
 
+    <!-- Tap screen -->
+    <div 
+      v-if="tapSplashScreen && isBackgroundReady" 
+      class="flex flex-col items-center justify-end !bg-cover !bg-no-repeat !bg-center"
+      :style="{
+        background:
+        tapSplashScreen?.bottom_background.type === 'image'
+          ? `url(${tapSplashScreen?.bottom_background.value})`
+          : tapSplashScreen?.bottom_background.value
+      }"
+    >
       <div
-        class="w-full h-[150px] flex flex-col justify-end pb-[8%] items-center gap-3"
+        class="w-full h-[150px] flex flex-col justify-center items-center pb-[5%] gap-3"
       >
+      <div v-if="tapSplashScreen?.tap_screen?.show_tap_screen == 1" class="w-[243px] h-[60.2px]">
+        <TapScreen :color="tapSplashScreen?.tap_screen?.tap_screen_color" />
+      </div>
+      <p
+        v-if="tapSplashScreen?.call_to_action?.call_to_action_text || tapSplashScreen?.call_to_action?.show_call_to_action == 1"
+          class="font-semibold text-center text-white sm:text-exd-1320 text-exd-1218"
+        >
+          {{ tapSplashScreen?.call_to_action?.call_to_action_text }}
+        </p>
         <p
+          v-if="tapSplashScreen?.url?.url_text || tapSplashScreen?.url?.add_url == 1"
           class="font-semibold text-center text-white underline cursor-pointer sm:text-exd-1320 text-exd-1218"
           @click.stop="openBookmarkLink"
         >
-          {{ settings?.gacha?.user_tap_splash_screen?.url?.url_text }}
+          {{ tapSplashScreen?.url?.url_text }}
         </p>
       </div>
     </div>
-
-    <!-- container scrollable -->
-
-    <!-- Tap screen -->
   </div>
 
   <ModalLogin v-model="hasModal" :email="emailVerified" />
@@ -68,6 +85,9 @@ const TOKEN = useCookie('TOKEN')
 const USER = useCookie('USER')
 const VALID_PASSWORD = useCookie('VALID_PASSWORD')
 const settings = useState('settings')
+
+const tapSplashScreen = computed(() => settings?.value?.gacha?.user_tap_splash_screen)
+const isBackgroundReady = ref(false);
 
 const handleShowModal = () => {
   hasModal.value = true
