@@ -96,13 +96,23 @@ const preloadImage = (url) => {
       resolve(true);
       return;
     }
-    
+
     if (process.client) {
       const img = new Image();
+      
+      // 1. Definisikan handler terlebih dahulu
       img.onload = () => resolve(true);
       img.onerror = () => resolve(true); // Still resolve on error to not block UI
-      img.src = url;
       
+      // 2. Set src DI BAWAH handler
+      img.src = url;
+
+      // 3. Antispasi jika gambar sudah ada di cache browser (sangat sering terjadi di local BE)
+      if (img.complete) {
+        resolve(true);
+        return;
+      }
+
       // Timeout fallback (3 seconds)
       setTimeout(() => resolve(true), 3000);
     } else {
@@ -112,19 +122,26 @@ const preloadImage = (url) => {
 };
 
 // Watch for background changes and detect when ready
-watch(() => tapSplashScreen.value?.background, async (newBackground) => {
-  if (!newBackground) {
-    isBackgroundReady.value = true;
-    return;
-  }
-  
-  if (newBackground.type === 'color') {
-    isBackgroundReady.value = true;
-  } else if (newBackground.type === 'image' && newBackground.value) {
-    await preloadImage(newBackground.value);
-    isBackgroundReady.value = true;
-  }
-}, { immediate: true });
+watch(
+  () => tapSplashScreen.value?.background,
+  async (newBackground) => {
+    // CRITICAL: Reset selalu ke false setiap ada perubahan asset/state background baru
+    isBackgroundReady.value = false;
+
+    if (!newBackground) {
+      isBackgroundReady.value = true;
+      return;
+    }
+
+    if (newBackground.type === 'color') {
+      isBackgroundReady.value = true;
+    } else if (newBackground.type === 'image' && newBackground.value) {
+      await preloadImage(newBackground.value);
+      isBackgroundReady.value = true;
+    }
+  },
+  { immediate: true, deep: true } // Tambahkan deep: true jika memantau nested object (.background)
+);
 
 const handleShowModal = () => {
   hasModal.value = true
