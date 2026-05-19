@@ -148,8 +148,9 @@
         width="30"
         height="30"
         preload
-        class="absolute z-50 cursor-pointer right-1 top-1"
-        @click="handleToggleModal"
+        class="absolute z-50 right-1 top-1"
+        :class="isLoading ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'"
+        @click="!isLoading && handleToggleModal()"
       />
       <div
         class="flex flex-col items-center justify-center w-full gap-1 px-5 py-8 my-2"
@@ -177,11 +178,38 @@
           :textColor="
             settings?.prize?.step_1?.pop_up_button_and_text_color?.color
           "
+          :has-loading="isLoading"
+          :disabled="disableRedeem || isLoading"
           has-bottom
         />
       </div>
     </template>
   </Dialog>
+
+  <Modal
+    :is-open="insufficientDialogVisible"
+    :on-close="() => handleCloseDialog()"
+    :is-hidden-close="isHiddenClose"
+  >
+    <template v-slot:body>
+      <div class="flex flex-col items-center justify-center w-full gap-4 py-6">
+        <IconsWarning
+          class="w-10 h-10"
+          :style="{ color: settings?.global?.icon_color?.background }"
+        />
+        <div class="w-10/12 text-center">
+          <p
+            class="font-bold text-exd-1424"
+            :style="{
+              color: settings?.global?.modal?.text_color,
+            }"
+          >
+            {{ errorMessages }}
+          </p>
+        </div>
+      </div>
+    </template>
+  </Modal>
 </template>
 
 <script setup>
@@ -211,6 +239,11 @@ const { t } = useI18n()
 const LOCALE = useCookie('LOCALE')
 const settings = useState('settings')
 const redeemType = ref('form')
+const isLoading = ref(false)
+
+const isHiddenClose = ref(false)
+const errorMessages = ref('')
+const insufficientDialogVisible = ref(false)
 
 const handleToggleModal = () => {
   if (disableRedeem.value) return
@@ -218,6 +251,7 @@ const handleToggleModal = () => {
 }
 
 const handleGoToRedeem = () => {
+  isLoading.value = true
   if (disableRedeem.value) return
 
   if (
@@ -225,6 +259,8 @@ const handleGoToRedeem = () => {
     popupType.value === 'external_prize'
   ) {
     router.push(`/claim/${id}`)
+  } else if (popupType.value === 'email_entry') {
+    fetchRedeem()
   } else {
     router.push(`/redeem/${id}`)
   }
@@ -262,6 +298,7 @@ const fetchingPrizeData = async () => {
     isFetching.value = true
     const { data } = await useFetchApi('GET', 'prizes/' + id)
     prizeDetailData.value = data
+    sessionStorage.setItem('type', data?.type)
     checkPoint(data.point)
     if (data.lat !== null && data.long !== null) {
       initializeMap(data.lat, data.long)
@@ -347,6 +384,49 @@ const handleKeydown = (event) => {
     }
   }
 }
+
+const fetchRedeem = async () => {
+  try {
+    errorMessages.value = null
+    const { message, status, data } = await useFetchApi('POST', 'prizes/redeem', {
+      body: {
+        prize_id: id,
+      },
+    })
+
+    if (status) {
+      localStorage.setItem('REDEEM_SUCCESS', true)
+      navigateTo('/redeem/complete')
+    } else {
+      // Show validation errors from data field if available
+      if (data && Object.keys(data).length > 0) {
+        const validationErrors = Object.values(data).flat().join('\n')
+        errorMessages.value = validationErrors || message
+      } else {
+        errorMessages.value = message
+      }
+      hasModal.value = false
+      insufficientDialogVisible.value = true
+    }
+  } catch (error) {
+    
+    const data = error._data?.data
+    const message = error._data?.message
+    
+    if (data && Object.keys(data).length > 0) {
+      // Menggabungkan semua pesan validasi array jika ada banyak error
+      const validationErrors = Object.values(data).flat().join('\n')
+      errorMessages.value = validationErrors || message
+    } else {
+      // Jika tidak ada detail validasi, gunakan pesan utama atau fallback ke error bawaan javascript
+      errorMessages.value = message || error.message || 'Terjadi kesalahan sistem.'
+    }
+
+    // Set state untuk modal/dialog
+    hasModal.value = false
+    insufficientDialogVisible.value = true
+    }
+  }
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
