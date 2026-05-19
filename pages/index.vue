@@ -1,7 +1,7 @@
 <template>
   <div
     @touchmove.prevent
-    class="flex flex-col grow justify-between relative overflow-hidden cursor-pointer min-h-svh"
+    class="relative flex flex-col justify-between overflow-hidden cursor-pointer grow min-h-svh"
     @click="handleShowModal"
   >
     <!-- container scrollable -->
@@ -88,6 +88,43 @@ const settings = useState('settings')
 
 const tapSplashScreen = computed(() => settings?.value?.gacha?.user_tap_splash_screen)
 const isBackgroundReady = ref(false);
+
+// Helper function to preload image and detect when loaded
+const preloadImage = (url) => {
+  return new Promise((resolve) => {
+    if (!url) {
+      resolve(true);
+      return;
+    }
+    
+    if (process.client) {
+      const img = new Image();
+      img.onload = () => resolve(true);
+      img.onerror = () => resolve(true); // Still resolve on error to not block UI
+      img.src = url;
+      
+      // Timeout fallback (3 seconds)
+      setTimeout(() => resolve(true), 3000);
+    } else {
+      resolve(true); // Resolve immediately if not on client side
+    }
+  });
+};
+
+// Watch for background changes and detect when ready
+watch(() => tapSplashScreen.value?.background, async (newBackground) => {
+  if (!newBackground) {
+    isBackgroundReady.value = true;
+    return;
+  }
+  
+  if (newBackground.type === 'color') {
+    isBackgroundReady.value = true;
+  } else if (newBackground.type === 'image' && newBackground.value) {
+    await preloadImage(newBackground.value);
+    isBackgroundReady.value = true;
+  }
+}, { immediate: true });
 
 const handleShowModal = () => {
   hasModal.value = true
