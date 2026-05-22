@@ -57,6 +57,13 @@
         </p>
       </div>
 
+      <div
+        class="relative flex flex-col items-center justify-center w-full mb-16"
+      >
+        <p class="py-2.5 px-6 bg-white text-black rounded-full text-[130%] font-bold"><span class="" :style="{ color: gacha?.spin_gacha_1_screen?.before_gacha_1_screen
+            ?.button_and_text_color?.background }">2スポット</span>クリアで応募可能！</p>
+      </div>
+
       <SolidButton
         :label="gacha?.spin_gacha_1_screen?.before_gacha_1_screen?.button_text"
         :bgColor="
