@@ -26,13 +26,23 @@
                 ?.value,
       }"
     >
+      <div 
+        class="flex w-full min-h-0 shrink-0 mt-[120px]" 
+        :class="{ 'justify-start': titleImagePosition === 'left', 'justify-center': titleImagePosition === 'center', 'justify-end': titleImagePosition === 'right' }"
+      >
+        <img
+          :src="eventTitle"
+          alt="event-title"
+          class="object-contain w-[75%] h-auto"
+        />
+      </div>
       <div
-        class="grow w-full flex flex-col items-center justify-center relative mb-4 mt-[15%]"
+        class="relative flex flex-col items-center justify-start w-full mb-4 grow mt-[5%]"
       >
         <img
           :src="settings?.global?.gacha_machine_image"
           alt="gacha2"
-          class="absolute left-1/2 top-[57%] sm:top-[53%] transform -translate-x-1/2 -translate-y-[47%] w-full h-auto max-h-[85%] sm:max-h-[90%] object-contain"
+          class="object-contain w-[75%] h-auto"
           preload
         />
       </div>
@@ -57,12 +67,12 @@
         </p>
       </div>
 
-      <div
+      <!-- <div
         class="relative flex flex-col items-center justify-center w-full mb-16"
       >
         <p class="py-2.5 px-6 bg-white text-black rounded-full text-[130%] font-bold"><span class="" :style="{ color: gacha?.spin_gacha_1_screen?.before_gacha_1_screen
             ?.button_and_text_color?.background }">2スポット</span>クリアで応募可能！</p>
-      </div>
+      </div> -->
 
       <SolidButton
         :label="gacha?.spin_gacha_1_screen?.before_gacha_1_screen?.button_text"
@@ -397,50 +407,6 @@ import { useI18n } from 'vue-i18n'
 import moment from 'moment'
 import close from '~/assets/images/close.svg'
 
-const gachaType = computed(() => {
-  return route.path.startsWith('/spin/prize/') ? 'external' : 'internal'
-})
-const settings = useState('settings')
-const gachaSettings = computed(() =>
-  gachaType.value === 'external'
-    ? settings.value?.external_gacha
-    : settings.value?.gacha
-)
-const gacha = computed(() => gachaSettings.value)
-const popUpContent = computed(() => {
-  const data =
-    gachaSettings.value?.spin_gacha_1_screen?.before_gacha_1_screen?.popup
-      ?.popup_content
-  if (!data) return ''
-
-  const preferredLocale = locale.value
-
-  if (typeof data === 'string') {
-    try {
-      const parsed = JSON.parse(data)
-      if (typeof parsed === 'string') return parsed
-      if (parsed && typeof parsed === 'object') {
-        return (
-          parsed?.[preferredLocale] ??
-          parsed?.ja ??
-          parsed?.en ??
-          parsed?.id ??
-          ''
-        )
-      }
-      return ''
-    } catch (e) {
-      return data
-    }
-  }
-
-  if (typeof data === 'object') {
-    return data?.[preferredLocale] ?? data?.ja ?? data?.en ?? data?.id ?? ''
-  }
-
-  return ''
-})
-
 const router = useRouter()
 const route = useRoute()
 const isPrizeSpinRoute = computed(() => route.path?.startsWith('/spin/prize/'))
@@ -478,6 +444,59 @@ const modalSpinWarning = ref(false)
 const redirectLink = ref('')
 
 const isInstagram = ref(false)
+
+const gachaType = computed(() => {
+  return route.path.startsWith('/spin/prize/') ? 'external' : 'internal'
+})
+const settings = useState('settings')
+const gachaSettings = computed(() =>
+  gachaType.value === 'external'
+    ? settings.value?.external_gacha
+    : settings.value?.gacha
+)
+const gacha = computed(() => gachaSettings.value)
+
+const eventTitle = computed(
+  () => gacha.value?.spin_gacha_1_screen?.before_gacha_1_screen?.title_image || ''
+)
+
+const titleImagePosition = computed(
+  () => gacha.value?.spin_gacha_1_screen?.before_gacha_1_screen?.title_image_position || 'center'
+)
+
+const popUpContent = computed(() => {
+  const data =
+    gachaSettings.value?.spin_gacha_1_screen?.before_gacha_1_screen?.popup
+      ?.popup_content
+  if (!data) return ''
+
+  const preferredLocale = locale.value
+
+  if (typeof data === 'string') {
+    try {
+      const parsed = JSON.parse(data)
+      if (typeof parsed === 'string') return parsed
+      if (parsed && typeof parsed === 'object') {
+        return (
+          parsed?.[preferredLocale] ??
+          parsed?.ja ??
+          parsed?.en ??
+          parsed?.id ??
+          ''
+        )
+      }
+      return ''
+    } catch (e) {
+      return data
+    }
+  }
+
+  if (typeof data === 'object') {
+    return data?.[preferredLocale] ?? data?.ja ?? data?.en ?? data?.id ?? ''
+  }
+
+  return ''
+})
 
 const handleCloseModalSpinWarning = () => {
   modalSpinWarning.value = false
