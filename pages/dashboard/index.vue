@@ -162,6 +162,8 @@
 </template>
 
 <script setup>
+import { Swiper, SwiperSlide } from 'swiper/vue'
+import { Autoplay, Pagination, Navigation } from 'swiper/modules'
 import arrow from '~/assets/images/arrow.svg'
 import { useRouter } from 'vue-router'
 import { store } from '~/stores/dashboard.js'
