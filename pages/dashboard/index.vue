@@ -1,5 +1,6 @@
 <template>
-  <HeaderBar>
+  <div>
+    <HeaderBar>
     <p
       style="text-shadow: 0 3px 3px rgba(0, 0, 0, 0.16)"
       class="text-exd-gray-scorpion font-bold text-exd-1824.52"
@@ -26,29 +27,27 @@
       </div>
     </div>
 
-    <div
-      class="relative inline-flex flex-col items-center justify-center gap-5 mb-5"
-    >
+    <div class="grid grid-cols-2 gap-5 mb-5 w-full">
       <div
-        v-if="
-          settings?.flow?.screens?.user_dashboard_screen?.show_prize_collection
-        "
-        class="flex items-center justify-center w-full p-6 bg-white cursor-pointer rounded-xl h-exd-130"
+        v-for="(card, index) in dashboardCards"
+        :key="card.key"
+        class="flex items-center justify-center p-6 bg-white cursor-pointer rounded-xl h-exd-130"
         :class="[
-          `bg-${settings?.user_dashboard?.prize_collections?.background.value}`,
+          (dashboardCards.length <= 2 || (dashboardCards.length % 2 !== 0 && index === dashboardCards.length - 1))
+            ? 'col-span-2 flex-row gap-4'
+            : 'flex-col gap-2',
+          card.background?.value ? `bg-${card.background.value}` : ''
         ]"
         :style="{
           boxShadow: '0px 3px 3px 0px rgba(0, 0, 0, 0.1608)',
-          background:
-            settings.user_dashboard.prize_collections.background.type ===
-            'color'
-              ? settings?.user_dashboard?.prize_collections?.background.value
-              : `url(${settings?.user_dashboard?.prize_collections?.background.value})`,
+          background: card.background?.type === 'color'
+            ? card.background?.value
+            : card.background?.value ? `url(${card.background.value})` : '',
         }"
-        @click="handleGoToPrize"
+        @click="card.action"
       >
         <img
-          :src="settings?.user_dashboard?.prize_collections?.icon"
+          :src="card.icon"
           alt="icon-gift"
           width="60"
           height="60"
@@ -56,38 +55,11 @@
           class="text-center cursor-pointer"
         />
         <p class="font-bold text-center text-exd-gray-scorpion text-exd-1424">
-          {{ settings?.user_dashboard?.prize_collections?.page_title }}
-        </p>
-      </div>
-
-      <div
-        v-if="
-          settings?.flow?.screens?.user_dashboard_screen?.show_gacha_collections
-        "
-        class="flex items-center justify-center w-full p-6 bg-white cursor-pointer rounded-xl h-exd-130"
-        :style="{
-          boxShadow: '0px 3px 3px 0px rgba(0, 0, 0, 0.1608)',
-          background:
-            settings.user_dashboard.gacha_collections.background.type ===
-            'color'
-              ? settings?.user_dashboard?.gacha_collections?.background.value
-              : `url(${settings?.user_dashboard?.gacha_collections?.background.value})`,
-        }"
-        @click="handleGoToHistory"
-      >
-        <img
-          :src="settings?.user_dashboard?.gacha_collections?.icon"
-          alt="icon-gift"
-          width="60"
-          height="60"
-          preload
-          class="text-center cursor-pointer"
-        />
-        <p class="font-bold text-center text-exd-gray-scorpion text-exd-1424">
-          {{ settings?.user_dashboard?.gacha_collections?.page_title }}
+          {{ card.title }}
         </p>
       </div>
     </div>
+
     <div class="relative w-full border-b-exd-light-grey">
       <div
         v-for="(item, index) in visibleSubMenus"
@@ -186,20 +158,14 @@
       </div>
     </template>
   </Dialog>
+  </div>
 </template>
 
 <script setup>
-import iconStar from '~/assets/images/icon-star.svg'
-import collection from '~/assets/images/collection.png'
 import arrow from '~/assets/images/arrow.svg'
-import exportIcon from '~/assets/images/export.svg'
 import { useRouter } from 'vue-router'
 import { store } from '~/stores/dashboard.js'
 import close from '~/assets/images/close.svg'
-import banner from '~/assets/images/banner.png'
-import banner1 from '~/assets/images/banner1.png'
-import { Swiper, SwiperSlide } from 'swiper/vue'
-import { Autoplay, Pagination, Navigation } from 'swiper/modules'
 
 import 'swiper/css'
 import 'swiper/css/pagination'
@@ -217,7 +183,7 @@ definePageMeta({
 
 const handleGoToHistory = () => router.push('/history')
 const handleGoToPrize = () => router.push('/prize')
-const profile = () => router.push('/profile')
+const handleGoToLevelPrize = () => router.push('/prize-by-level')
 
 const settings = useState('settings')
 
@@ -228,7 +194,7 @@ const VALID_PASSWORD = useCookie('VALID_PASSWORD')
 const isNotAllowed = ref(false)
 const errorMessages = ref('')
 const redirectLink = ref('')
-const hidePoint = ref(false)
+const hidePoint = ref(true)
 const { t } = useI18n()
 
 const visibleSubMenus = computed(() => {
@@ -265,6 +231,41 @@ const visibleSubMenus = computed(() => {
   ]
 
   return items.filter((item) => item.show && item.text)
+})
+
+const dashboardCards = computed(() => {
+  const cards = []
+
+  // Prize Collection Card
+  if (settings.value?.flow?.screens?.user_dashboard_screen?.show_prize_collection) {
+    cards.push({
+      key: 'prize',
+      title: settings.value?.user_dashboard?.prize_collections?.page_title,
+      icon: settings.value?.user_dashboard?.prize_collections?.icon,
+      background: settings.value?.user_dashboard?.prize_collections?.background,
+      action: handleGoToPrize,
+    }),
+    cards.push({
+        key: 'history',
+        title: settings.value?.user_dashboard?.prize_collections?.page_title,
+        icon: settings.value?.user_dashboard?.prize_collections?.icon,
+        background: settings.value?.user_dashboard?.prize_collections?.background,
+        action: handleGoToLevelPrize,
+      })
+  }
+
+  // Gacha Collection Card
+  if (settings.value?.flow?.screens?.user_dashboard_screen?.show_gacha_collections) {
+    cards.push({
+      key: 'gacha',
+      title: settings.value?.user_dashboard?.gacha_collections?.page_title,
+      icon: settings.value?.user_dashboard?.gacha_collections?.icon,
+      background: settings.value?.user_dashboard?.gacha_collections?.background,
+      action: handleGoToHistory,
+    })
+  }
+
+  return cards
 })
 
 const handleSubMenuClick = (url) => {
