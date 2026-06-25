@@ -1,5 +1,6 @@
 <template>
   <div
+    v-show="!playVideo"
     class="relative flex flex-col items-center !bg-no-repeat justify-center !bg-center !bg-cover grow"
     :style="{
       background:
@@ -12,7 +13,9 @@
     <Button
       v-if="!hideCharacterInfo"
       @click="handleBtnIntroduce"
-      class="bg-rainbow !absolute text-white font-bold flex justify-center bottom-[12%] items-center rounded-full px-4 py-3 h-[14.222vw] w-[41.522vw] max-w-[191px] max-h-[65px] text-[3vw] sm:text-[16px] !z-[100]"
+      :class="[!introduceBgColor ? 'bg-rainbow' : '']"
+      :style="{ background: introduceBgColor || undefined }"
+      class="!absolute text-white font-bold flex justify-center bottom-[12%] items-center rounded-full px-4 py-3 h-[14.222vw] w-[41.522vw] max-w-[191px] max-h-[65px] text-[3vw] sm:text-[16px] !z-[100]"
     >
       {{ $t('characterIntroduction') }}
       <img
@@ -23,7 +26,7 @@
       />
     </Button>
 
-    <SparkleStart className="top-3 z-30" />
+    <SparkleStart v-if="!worldTour" className="top-3 z-30" />
 
     <div
       :class="{ notif: true, hide: isHiding }"
@@ -46,6 +49,26 @@
     </div>
 
     <img
+      v-if="worldTour"
+      src="/assets/images/vs.png"
+      alt="gacha2"
+      class="absolute top-0 left-1/2 transform -translate-x-1/2 w-[75vw] max-w-[360px] h-auto object-contain z-20"
+      loading="eager"
+      decoding="async"
+      fetchpriority="high"
+    />
+    <img
+      v-if="worldTour"
+      :src="gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.get_character_title_image"
+      alt="gacha2"
+      class="absolute top-[17%] left-1/2 transform -translate-x-1/2 w-[82vw] max-w-[370px] h-auto object-contain z-20"
+      loading="eager"
+      decoding="async"
+      fetchpriority="high"
+    />
+
+    <img
+      v-if="!worldTour"
       :src="settings?.global?.gacha_machine_image"
       alt="gacha2"
       class="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[120%] max-w-none h-auto max-h-[96svh] object-contain"
@@ -53,7 +76,9 @@
       decoding="async"
       fetchpriority="high"
     />
+    
     <img
+      v-if="!worldTour"
       src="/images/sparkling.png"
       alt="sparkling"
       class="absolute z-10 object-cover w-full h-full transform -translate-x-1/2 -translate-y-1/2 left-1/2 top-1/2 animate-sparkling"
@@ -61,9 +86,12 @@
       decoding="async"
       fetchpriority="high"
     />
-
     <div class="absolute inset-0 z-20 flex justify-center">
+      <div v-if="worldTour" class="relative top-1/2 -translate-y-[50%] bg-[url('~/assets/images/circle.png')] bg-no-repeat bg-center bg-contain w-[75vw] h-[75vw] max-w-[350px] max-h-[350px] flex items-center justify-center">
+        <img v-if="characterImageUrl" :src="characterImageUrl" alt="character" class="w-[70%] h-[70%] object-contain" />
+      </div>
       <CircleSpinCharacter
+        v-if="!worldTour"
         class="relative top-1/2 -translate-y-[50%]"
         :imageSrc="characterImageUrl"
         :raritySrc="raritySrc"
@@ -229,11 +257,22 @@
       </div>
       <div
         class="absolute bottom-[-7px] left-1/2 -translate-x-1/2 w-0 h-0 border-x-8 border-x-transparent border-t-8 border-t-white/85"
-      ></div></div
-  ></Transition>
+      ></div>
+    </div>
+  </Transition>
+
+  <AutoplayVideo
+    v-if="playVideo"
+    :trigger-play="playVideo"
+    :src="gacha?.spin_gacha_2_screen?.gacha_2_video"
+    :muted="isInstagram"
+    @ended="handleGoToPoint"
+  />
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia'
+import useGachaStore from '~/composables/useGachaStore'
 import useRegister from '~/composables/useRegister'
 import iconGift from '/icons/icon-gift.svg'
 import { useI18n } from 'vue-i18n'
@@ -241,6 +280,7 @@ import charImg from '~/public/images/character.png'
 import plusIcon from '~/assets/icons/plus.png'
 import minusIcon from '~/assets/icons/minus.png'
 import StarRating from '~/components/StarRating.vue'
+import moment from 'moment'
 
 definePageMeta({
   middleware: 'valid-password',
@@ -261,6 +301,15 @@ const gachaSettings = computed(() =>
 )
 const gacha = computed(() => gachaSettings.value)
 
+const introduceBgColor = computed(() => {
+  const cmsColor = settings.value?.flow?.screens?.spin_gacha_2_screen?.display_character_introduction?.button_and_text_color?.background ||
+    gacha.value?.spin_gacha_2_screen?.after_gacha_2_screen?.display_character_introduction?.button_and_text_color?.background ||
+    settings.value?.flow?.screens?.spin_gacha_2_screen?.display_character_introduction?.background ||
+    gacha.value?.spin_gacha_2_screen?.after_gacha_2_screen?.display_character_introduction?.background
+  
+  return cmsColor || customIntroBgColor.value || ''
+})
+
 const { setSourceFrom } = useRegister()
 
 const opIntro = ref(false)
@@ -275,133 +324,108 @@ const isHiding = ref(false)
 const USER = useCookie('USER')
 const TOKEN = useCookie('TOKEN')
 
-const characterImageUrl = ref(null)
-const charName = ref(null)
-const charDesc = ref(null)
-const raritySrc = ref(null)
-const charCategory = ref(null)
-const star1 = ref(null)
-const star1Name = ref(null)
-const star2 = ref(null)
-const star2Name = ref(null)
-const star3 = ref(null)
-const star3Name = ref(null)
-const storeName = ref(null)
-const storeDescription = ref(null)
-const hideCharacterInfo = ref(true)
-const hideCharacterDetails = ref(true)
-const hideStoreDetails = ref(true)
-const disabledButton = ref(false)
+const gachaStore = useGachaStore()
+const {
+  worldTour,
+  customIntroBgColor,
+  pointImageUrl,
+  categoryImageUrl,
+  pointName,
+  hideCharacter,
+  hideStoreDetail,
+  isRedirect,
+  popupLink,
+  popupDescription,
+  popupImage,
+  pointCategoryIsFail,
+  popupButton,
 
-const isRedirect = ref(false)
-const popupButton = ref('')
-const popupLink = ref('')
-const popupDescription = ref('')
-const popupImage = ref('')
-const pointCategoryIsFail = ref(false)
+  characterImageUrl,
+  charName,
+  charDesc,
+  raritySrc,
+  charCategory,
+  star1,
+  star1Name,
+  star2,
+  star2Name,
+  star3,
+  star3Name,
+  storeName,
+  storeDescription,
+
+  hideCharacterInfo,
+  hideCharacterDetails,
+  hideStoreDetails,
+} = storeToRefs(gachaStore)
+
+const disabledButton = ref(false)
 const hasClicked = ref(false)
+
+const playVideo = ref(false)
+const isInstagram = ref(false)
+
+const spinSlug = computed(() => {
+  let slugRaw = route.params?.randomCode || route.params?.slug
+  if (Array.isArray(slugRaw)) {
+    slugRaw = slugRaw[0]
+  }
+  return slugRaw
+})
+const spinInterval = useState('spin_interval')
 
 const handleClose = () => (isNotAllowed.value = false)
 const handleShowDialog = () => (hasModal.value = true)
 const handleCloseDialog = () => (hasModal.value = false)
-const { decryptData } = useEncryption()
+const { encryptData, decryptData } = useEncryption()
 const { t } = useI18n()
 
 const handleCloseModalLogin = () => (modalLogin.value = false)
 
 const handleButton = async () => {
-  const afterGacha = gacha.value?.after_gacha_screen
+  const showVideo =
+    settings.value?.flow?.screens?.spin_gacha_2_screen?.show_spin_gacha_2_video
+  const showPointScreen =
+    settings.value?.flow?.screens?.spin_gacha_1_screen?.show_point_screen
 
   if (!hasClicked.value) {
     handleBtnIntroduce()
     return
   }
 
-  if (afterGacha?.option === '3') {
-    modalLogin.value = true
+  if (showVideo && showPointScreen) {
+    playVideo.value = true
+    return
   }
 
-  if (!TOKEN.value && !USER.value) {
-    handleShowDialog()
-  } else {
-    await navigateTo('/dashboard')
-  }
+  await handleGoToPoint()
 }
 
-const calculateStar = (characterStar) => {
-  const starMapping = {
-    1: 0,
-    2: 0.5,
-    3: 1,
-    4: 1.5,
-    5: 2,
-    6: 2.5,
-    7: 3,
-    8: 3.5,
-    9: 4,
-    10: 4.5,
-    11: 5,
-  }
+const handleGoToPoint = async () => {
+  const showPointScreen =
+    settings.value?.flow?.screens?.spin_gacha_1_screen?.show_point_screen
 
-  return starMapping[characterStar] ?? 0
-}
-
-const fetchImage = async () => {
-  try {
-    const storedData = useCookie('VALID_PASSWORD')
-
-    let slugRaw = null
-    if (storedData.value) {
-      try {
-        const parsedData = decryptData(storedData.value)
-        slugRaw = parsedData?.slug
-      } catch (e) {
-        slugRaw = null
-      }
-    }
-
-    if (!slugRaw) {
-      slugRaw = route.params?.randomCode
-    }
-    if (Array.isArray(slugRaw)) {
-      slugRaw = slugRaw[0]
-    }
-    if (!slugRaw) return
-
-    const slug = String(slugRaw).toUpperCase()
-
-    const slugData = decryptData(localStorage.getItem(`${slug}_GACHA`))
-    characterImageUrl.value = slugData?.character_image
-    charName.value = slugData?.character_name
-    raritySrc.value = slugData?.character_rarity
-    isRedirect.value = true
-    popupLink.value = slugData?.redirect_link
-    popupDescription.value = slugData?.popup_description
-    popupImage.value = slugData?.popup_image
-    pointCategoryIsFail.value = slugData?.point_category_is_fail
-
-    charDesc.value = slugData?.character_description
-    charCategory.value = slugData?.character_category
-    star1.value = calculateStar(slugData?.character_star1)
-    star1Name.value = slugData?.character_star_name1
-    star2.value = calculateStar(slugData?.character_star2)
-    star2Name.value = slugData?.character_star_name2
-    star3.value = calculateStar(slugData?.character_star3)
-    star3Name.value = slugData?.character_star_name3
-    storeName.value = slugData?.store_name
-    storeDescription.value = slugData?.store_description
-
-    hideCharacterInfo.value = slugData?.hide_character_info
-    hideStoreDetails.value = slugData?.hide_store_details
-    hideCharacterDetails.value = slugData?.hide_character_details
-
-    if (slugData?.point_category_is_fail) {
-      popupButton.value = t('playAgain')
+  if (showPointScreen) {
+    if (gachaType.value === 'external') {
+      await navigateTo({
+        path: `/spin/prize/point/${spinSlug.value}`,
+        query: { ...route.query },
+      })
     } else {
-      popupButton.value = t('formHere')
+      await navigateTo(`/spin/point/${spinSlug.value}`)
     }
-  } catch (e) {
-    console.error('Unexpected error:', e)
+  } else {
+    const afterGacha = gacha.value?.after_gacha_screen
+
+    if (afterGacha?.option === '3') {
+      modalLogin.value = true
+    }
+
+    if (!TOKEN.value && !USER.value) {
+      handleShowDialog()
+    } else {
+      await navigateTo('/dashboard')
+    }
   }
 }
 
@@ -437,11 +461,15 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
 })
 
-onMounted(() => {
-  fetchImage()
+onMounted(async () => {
+  await gachaStore.loadGachaData(spinSlug.value, gachaType.value === 'external', route.query)
 
   if (!settings.value?.flow?.screens?.show_user_tap_screen) {
     disabledButton.value = true
+  }
+
+  if (import.meta.client) {
+    isInstagram.value = /Instagram/i.test(navigator.userAgent || '')
   }
 })
 </script>

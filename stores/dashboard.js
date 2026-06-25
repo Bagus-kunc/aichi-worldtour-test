@@ -24,6 +24,8 @@ export const store = reactive({
       }
       this.footer_point = String(footer_point).padStart(2, '0')
       this.point = String(data.point).padStart(2, '0')
+      this.level = data.level !== undefined ? data.level : null
+      this.exp = data.exp !== undefined ? data.exp : null
     } catch (error) {
       console.log("Error: Can't save spin result")
     }
