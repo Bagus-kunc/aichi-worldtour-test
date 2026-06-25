@@ -42,7 +42,7 @@
     />
     <div class="absolute inset-0 z-20 flex justify-center">
       <div v-if="worldTour" class="relative top-1/2 -translate-y-[50%] bg-[url('~/assets/images/circle.png')] bg-no-repeat bg-center bg-contain w-[75vw] h-[75vw] max-w-[350px] max-h-[350px] flex items-center justify-center">
-        <img :src="pointImageUrl" alt="character" class="w-[70%] h-[70%] object-contain" />
+        <img v-if="pointImageUrl" :src="pointImageUrl" alt="character" class="w-[70%] h-[70%] object-contain" />
       </div>
       <CircleSpinPoint
         v-if="!worldTour"
