@@ -67,13 +67,6 @@
         </p>
       </div>
 
-      <!-- <div
-        class="relative flex flex-col items-center justify-center w-full mb-16"
-      >
-        <p class="py-2.5 px-6 bg-white text-black rounded-full text-[130%] font-bold"><span class="" :style="{ color: gacha?.spin_gacha_1_screen?.before_gacha_1_screen
-            ?.button_and_text_color?.background }">2スポット</span>クリアで応募可能！</p>
-      </div> -->
-
       <SolidButton
         :label="gacha?.spin_gacha_1_screen?.before_gacha_1_screen?.button_text"
         :bgColor="
@@ -593,10 +586,10 @@ const nextToSpin = async () => {
     } else {
       if (gachaType.value == 'external') {
         navigateTo(
-          `/spin/prize/point/${spinSlug.value}?prize_id=${route.query.prize_id}`
+          `/spin/character/${spinSlug.value}?prize_id=${route.query.prize_id}&gachaType=external`
         )
       } else {
-        navigateTo(`/spin/point/${spinSlug.value}`)
+        navigateTo(`/spin/character/${spinSlug.value}`)
       }
     }
   }
@@ -620,12 +613,12 @@ const goToSpinPoint = async () => {
   }
   if (gachaType.value === 'external') {
     return await navigateTo({
-      path: `/spin/prize/point/${spinSlug.value}`,
-      query: { ...route.query },
+      path: `/spin/character/${spinSlug.value}`,
+      query: { ...route.query, gachaType: 'external' },
     })
   }
 
-  await navigateTo(`/spin/point/${spinSlug.value}`)
+  await navigateTo(`/spin/character/${spinSlug.value}`)
 }
 
 const closeStepAllowLocation = () => {

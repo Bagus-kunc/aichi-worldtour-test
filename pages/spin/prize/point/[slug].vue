@@ -39,11 +39,11 @@
         :is-external-gacha="true"
       />
       <div
-        v-if="settings?.flow?.screens?.spin_gacha_1_screen?.show_point_title && displayPointName"
+        v-if="settings?.flow?.screens?.spin_gacha_1_screen?.show_point_title && pointName"
         class="absolute text-exd-gray-scorpion bg-white flex justify-center bottom-[20%] px-4 py-3 h-auto rounded-lg max-w-[50vw]"
       >
         <p class="text-[3.3vw] sm:text-[17px] break-words text-center">
-          {{ displayPointName }}
+          {{ pointName }}
         </p>
       </div>
     </div>
@@ -76,17 +76,11 @@
     />
     <ModalLogin v-model="modalLogin" />
   </div>
-
-  <AutoplayVideo
-    v-if="playVideo"
-    :trigger-play="playVideo"
-    :src="gacha?.spin_gacha_2_screen?.gacha_2_video"
-    :muted="isInstagram"
-    @ended="handleGoToCharacter"
-  />
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia'
+import useGachaStore from '~/composables/useGachaStore'
 import moment from 'moment'
 import { useI18n } from 'vue-i18n'
 
@@ -99,26 +93,29 @@ const TOKEN = useCookie('TOKEN')
 const playVideo = ref(false)
 const { encryptData, decryptData } = useEncryption()
 
-const spinResultData = ref(null)
-const pointImageUrl = ref(null)
-const categoryImageUrl = ref(null)
-const pointName = ref(null)
+const gachaStore = useGachaStore()
+const {
+  pointImageUrl,
+  categoryImageUrl,
+  pointName,
+  hideCharacter,
+  hideStoreDetail,
+  isRedirect,
+  popupLink,
+  popupDescription,
+  popupImage,
+  pointCategoryIsFail,
+  popupButton,
+} = storeToRefs(gachaStore)
+
 const giftType = ref(null)
 const spinInterval = useState('spin_interval')
 
-const hideCharacter = ref(false)
-const hideStoreDetail = ref(false)
 const disabledButton = ref(false)
 const hasModal = ref(false)
 const handleShowDialog = () => (hasModal.value = true)
 const handleCloseDialog = () => (hasModal.value = false)
 
-const isRedirect = ref(false)
-const popupButton = ref('')
-const popupLink = ref('')
-const popupDescription = ref('')
-const popupImage = ref('')
-const pointCategoryIsFail = ref(false)
 const modalLogin = ref(false)
 const showPointOnly = ref(false)
 
@@ -140,364 +137,12 @@ const spinSlug = computed(() => (route.params.randomCode || route.params.slug))
 
 const { t } = useI18n()
 
-const displayPointName = computed(() => {
-  return spinResultData.value?.name || pointName.value || ""
-})
-
 const handleCloseModalLogin = () => (modalLogin.value = false)
 
 definePageMeta({
   middleware: 'valid-password',
   layout: 'gacha-machine',
 })
-
-const fetchImageFromApi = async () => {
-  try {
-    const isExternal = gachaType.value === 'external'
-    const storedData = useCookie('VALID_PASSWORD')
-
-    let parsedData
-    if (!isExternal) {
-      if (!storedData.value) return
-      try {
-        parsedData = decryptData(storedData.value)
-      } catch (e) {
-        return
-      }
-    }
-
-    const slug = (isExternal ? spinSlug.value : parsedData?.slug)?.toUpperCase?.()
-    if (!slug) return
-    const slugStorageName = `${slug}_GACHA`
-
-    if (TOKEN.value && USER.value) {
-      if (isExternal) {
-        const { data: prizeData } = await useFetchApi('POST', 'external-prize/spin', {
-          body: { external_gacha_slug: spinSlug.value, prize_id: route.query.prize_id },
-        })
-
-        spinResultData.value = prizeData
-        const externalPrize = prizeData?.external_prize
-
-        const spinType = useState('spin_type')
-
-        sessionStorage.setItem('IS_ALREADY_SPIN', spinResultData.value?.is_already_spin)
-        sessionStorage.setItem('SPIN_TYPE', spinType.value)
-        sessionStorage.setItem(
-          'READY_SPIN_AFTER_DATE',
-          spinResultData.value?.ready_spin_after_date || ''
-        )
-
-        const storage = {
-          location_id: prizeData?.userPoint?.location?.id ?? null,
-          point_id: externalPrize?.id ?? null,
-          point_image: externalPrize?.image ?? null,
-          point_name: externalPrize?.name ?? null,
-          character_id: prizeData?.userCollection?.gacha_character?.id ?? null,
-          character_image: prizeData?.userCollection?.gacha_character?.image ?? null,
-          character_name: prizeData?.userCollection?.gacha_character?.name ?? null,
-          character_category: prizeData?.userCollection?.gacha_character?.category ?? null,
-          character_description: prizeData?.userCollection?.gacha_character?.description ?? null,
-          character_rarity:
-            prizeData?.userCollection?.gacha_character?.rarity_image_during_gacha ?? null,
-          character_star1: prizeData?.userCollection?.gacha_character?.star1 ?? null,
-          character_star2: prizeData?.userCollection?.gacha_character?.star2 ?? null,
-          character_star3: prizeData?.userCollection?.gacha_character?.star3 ?? null,
-          character_star_name1: prizeData?.userCollection?.gacha_character?.star_name1 ?? null,
-          character_star_name2: prizeData?.userCollection?.gacha_character?.star_name2 ?? null,
-          character_star_name3: prizeData?.userCollection?.gacha_character?.star_name3 ?? null,
-          store_name: prizeData?.userCollection?.gacha_character?.store_name ?? null,
-          store_description: prizeData?.userCollection?.gacha_character?.store_description ?? null,
-          is_redirect: !!prizeData?.is_redirect,
-          button_name: prizeData?.button_name ?? null,
-          popup_image: externalPrize?.category?.image ?? null,
-          popup_description: prizeData?.popup_description ?? null,
-          redirect_link: prizeData?.redirect_link ?? null,
-          point_category_is_fail: !!externalPrize?.category?.point_category_is_fail,
-          hide_character:
-            !settings.value?.flow?.screens?.spin_gacha_2_screen
-              ?.show_character_screen,
-          hide_character_info:
-            !settings.value?.flow?.screens?.spin_gacha_2_screen
-              ?.show_character_details,
-          hide_store_details:
-            !settings.value?.flow?.screens?.spin_gacha_2_screen
-              ?.display_character_introduction?.store_details,
-          hide_character_details:
-            !settings.value?.flow?.screens?.spin_gacha_2_screen
-              ?.display_character_introduction?.character_details,
-        }
-
-        localStorage.setItem(slugStorageName, encryptData(storage))
-
-        pointImageUrl.value = storage.point_image
-        categoryImageUrl.value = storage.popup_image || ''
-        pointName.value = storage.point_name || ''
-        hideCharacter.value = storage.hide_character
-        hideStoreDetail.value = storage.hide_store_details
-        isRedirect.value = storage.is_redirect
-        popupLink.value = storage.redirect_link
-        popupDescription.value = storage.popup_description
-        popupImage.value = storage.popup_image
-        pointCategoryIsFail.value = storage.point_category_is_fail
-
-        if (storage.point_category_is_fail) {
-          popupButton.value = t('playAgain')
-        } else {
-          popupButton.value = t('formHere')
-        }
-      } else {
-        const payload = decryptData(storedData.value) || {}
-        const { data: spinData } = await useFetchApi('POST', 'gacha/spin', {
-          body: { ...payload },
-        })
-
-        spinResultData.value = spinData
-
-      const spinType = useState('spin_type')
-
-      sessionStorage.setItem('IS_ALREADY_SPIN', spinResultData.value.is_already_spin)
-      sessionStorage.setItem('SPIN_TYPE', spinType.value)
-      sessionStorage.setItem(
-        'READY_SPIN_AFTER_DATE',
-        spinResultData.value?.ready_spin_after_date || ''
-      )
-
-      const storage = {
-        location_id: spinResultData.value.userPoint?.location.id,
-        point_id: spinResultData.value.external_prize?.id ?? spinResultData.value.userPoint?.point?.id,
-        point_image: spinResultData.value.external_prize?.image ?? spinResultData.value.userPoint?.point?.image,
-        point_name: spinResultData.value.external_prize?.name ?? spinResultData.value.userPoint?.point?.name,
-        character_id: spinResultData.value.userCollection?.gacha_character.id,
-        character_image: spinResultData.value.userCollection?.gacha_character.image,
-        character_name: spinResultData.value.userCollection?.gacha_character.name,
-        character_category: spinResultData.value.userCollection?.gacha_character.category,
-        character_description: spinResultData.value.userCollection?.gacha_character.description,
-        character_rarity:
-          spinResultData.value.userCollection?.gacha_character.rarity_image_during_gacha,
-        character_star1: spinResultData.value.userCollection?.gacha_character.star1,
-        character_star2: spinResultData.value.userCollection?.gacha_character.star2,
-        character_star3: spinResultData.value.userCollection?.gacha_character.star3,
-        character_star_name1: spinResultData.value.userCollection?.gacha_character.star_name1,
-        character_star_name2: spinResultData.value.userCollection?.gacha_character.star_name2,
-        character_star_name3: spinResultData.value.userCollection?.gacha_character.star_name3,
-        store_name: spinResultData.value.userCollection?.gacha_character.store_name,
-        store_description:
-          spinResultData.value.userCollection?.gacha_character.store_description,
-        // gift_id: spinResultData.value.userPoint.gift.point_id,
-        // gift_image: spinResultData.value.userPoint.gift.image,
-        // gift_type: spinResultData.value.userPoint.gift.type,
-        // voucher_name: spinResultData.value.userPoint.gift.name,
-        // gift_type_image: spinResultData.value.userPoint.gift.typeImage,
-        is_redirect: spinResultData.value.is_redirect,
-        button_name: spinResultData.value.button_name,
-        popup_image: gachaType.value === 'external' ? spinResultData.value.external_prize?.category?.image : spinResultData.value.userPoint?.point?.point_category_image,
-        popup_description: spinResultData.value.popup_description,
-        redirect_link: spinResultData.value.redirect_link,
-        hide_character:
-          !settings.value?.flow?.screens?.spin_gacha_2_screen
-            ?.show_character_screen,
-        hide_character_info:
-          !settings.value?.flow?.screens?.spin_gacha_2_screen
-            ?.show_character_details,
-        hide_store_details:
-          !settings.value?.flow?.screens?.spin_gacha_2_screen
-            ?.display_character_introduction?.store_details,
-        hide_character_details:
-          !settings.value?.flow?.screens?.spin_gacha_2_screen
-            ?.display_character_introduction?.character_details,
-      }
-
-      localStorage.setItem(slugStorageName, encryptData(storage))
-
-      pointImageUrl.value = storage.point_image
-      categoryImageUrl.value = storage.popup_image || ''
-      pointName.value = storage.point_name || ''
-      hideCharacter.value = storage.hide_character
-      hideStoreDetail.value = storage.hide_store_details
-      isRedirect.value = storage.is_redirect
-      popupLink.value = storage.redirect_link
-      popupDescription.value = storage.popup_description
-      popupImage.value = storage.popup_image
-      pointCategoryIsFail.value = storage.point_category_is_fail
-
-      if (storage.point_category_is_fail) {
-        popupButton.value = t('playAgain')
-      } else {
-        popupButton.value = t('formHere')
-      }
-      }
-    } else {
-      const spinType = useState('spin_type')
-      sessionStorage.setItem('SPIN_TYPE', spinType.value)
-      const slugData = localStorage.getItem(slugStorageName)
-
-      if (spinType.value === 1 && slugData) {
-        const now = new Date().getTime()
-        const parse = decryptData(slugData)
-        const expired_date = moment(new Date(parse.spin_date))
-          .add(1, 'days')
-          .startOf('day')
-          .valueOf()
-
-        if (now < expired_date) {
-          pointImageUrl.value = parse.point_image
-          categoryImageUrl.value = parse.popup_image
-          pointName.value = parse.point_name
-
-          localStorage.setItem(slugStorageName, encryptData({ ...parse }))
-
-          return
-        }
-      } else if (spinType.value === 3 && slugData) {
-        const parse = decryptData(slugData)
-
-        pointImageUrl.value = parse.point_image
-        categoryImageUrl.value = parse.popup_image
-        pointName.value = parse.point_name
-        hideCharacter.value = parse.hide_character
-        isRedirect.value = parse.is_redirect
-        popupLink.value = parse.redirect_link
-        popupDescription.value = parse.popup_description
-        popupImage.value = parse.popup_image
-        pointCategoryIsFail.value = parse.point_category_is_fail
-
-        if (parse.point_category_is_fail) {
-          popupButton.value = t('playAgain')
-        } else {
-          popupButton.value = t('formHere')
-        }
-
-        localStorage.setItem(
-          slugStorageName,
-          encryptData({ ...parse })
-          // encryptData({ ...parse, is_already_spin: true })
-        )
-        // reportMultipleSpin({ ...parse })
-
-        return
-      } else if ((spinType.value === 4 || spinType.value === 5) && slugData) {
-        const now = new Date().getTime()
-
-        const parse = decryptData(slugData)
-        if (
-          parse?.spin_date_interval &&
-          new Date(parse.spin_date_interval).getTime() > now
-        ) {
-          pointImageUrl.value = parse.point_image
-          categoryImageUrl.value = parse.popup_image
-          pointName.value = parse.point_name
-          hideCharacter.value = parse.hide_character
-          isRedirect.value = parse.is_redirect
-          popupLink.value = parse.redirect_link
-          popupDescription.value = parse.popup_description
-          popupImage.value = parse.popup_image
-          pointCategoryIsFail.value = parse.point_category_is_fail
-
-          if (parse.point_category_is_fail) {
-            popupButton.value = t('playAgain')
-          } else {
-            popupButton.value = t('formHere')
-          }
-
-          localStorage.setItem(slugStorageName, encryptData({ ...parse }))
-          return
-        }
-      }
-      if (isExternal) return
-
-      const { data, error } = await useFetchApi('GET', 'gacha/spin', {
-        params: {
-          slug: parsedData.slug,
-          password: parsedData.password,
-        },
-      })
-
-      const storage = {
-        location_id: data.location?.id ?? null,
-
-        point_id: data.point?.id ?? null,
-        point_image: data.point?.image ?? null,
-        point_name: data.point?.name ?? null,
-        popup_image: data.point?.point_category_image ?? null,
-        popup_description: data.point?.point_category_description ?? null,
-        redirect_link: data.point?.point_category_link ?? null,
-        point_category_is_fail: !!data.point?.point_category_is_fail,
-
-        character_id: data.character?.id ?? null,
-        character_image: data.character?.image ?? null,
-        character_name: data.character?.name ?? null,
-        character_description: data.character?.description ?? null,
-        character_category: data.character?.category ?? null,
-        character_rarity: data.character?.rarity_image_during_gacha ?? null,
-        character_star1: data.character?.star1 ?? null,
-        character_star2: data.character?.star2 ?? null,
-        character_star3: data.character?.star3 ?? null,
-        character_star_name1: data.character?.star_name1 ?? null,
-        character_star_name2: data.character?.star_name2 ?? null,
-        character_star_name3: data.character?.star_name3 ?? null,
-        store_name: data.character?.store_name ?? null,
-        store_description: data.character?.store_description ?? null,
-        log_id: data.log_id ?? null,
-
-        // gift_id: data.gift.point_id,
-        // gift_image: data.gift.image,
-        // voucher_name: data.gift.name,
-        // gift_type: data.gift.type,
-        // gift_type_image: data.gift.typeImage,
-
-        spin_interval: spinInterval?.value ?? null,
-        spin_date_interval: spinInterval?.value
-          ? futureDateFromMinutes(spinInterval.value)
-          : null,
-        is_redirect: true,
-        button_name: data.button_name,
-        spin_date: new Date().toLocaleString(),
-        hide_character:
-          !settings.value?.flow?.screens?.spin_gacha_2_screen
-            ?.show_character_screen,
-        hide_character_info:
-          !settings.value?.flow?.screens?.spin_gacha_2_screen
-            ?.show_character_details,
-        hide_store_details:
-          !settings.value?.flow?.screens?.spin_gacha_2_screen
-            ?.display_character_introduction?.store_details,
-        hide_character_details:
-          !settings.value?.flow?.screens?.spin_gacha_2_screen
-            ?.display_character_introduction?.character_details,
-      }
-
-      localStorage.setItem(slugStorageName, encryptData(storage))
-
-      pointImageUrl.value = storage?.point_image
-      categoryImageUrl.value = storage?.popup_image
-      pointName.value = storage?.point_name
-      hideCharacter.value = storage?.hide_character
-      isRedirect.value = storage?.is_redirect
-      popupLink.value = storage?.redirect_link
-      popupDescription.value = storage?.popup_description
-      popupImage.value = storage?.popup_image
-      pointCategoryIsFail.value = storage?.point_category_is_fail
-
-      if (storage.point_category_is_fail) {
-        popupButton.value = t('playAgain')
-      } else {
-        popupButton.value = t('formHere')
-      }
-    }
-
-    if (error) {
-      console.error('Error fetching image:', error)
-      return
-    }
-  } catch (e) {
-    if (e === 'refetch') {
-      TOKEN.value = null
-      USER.value = null
-      fetchImageFromApi()
-    }
-  }
-}
 
 const reportMultipleSpin = async ({ gift_id, character_id, location_id }) => {
   try {
@@ -510,63 +155,23 @@ const reportMultipleSpin = async ({ gift_id, character_id, location_id }) => {
 }
 
 const handleButton = async () => {
-  const showVideo =
-    settings.value?.flow?.screens?.spin_gacha_2_screen?.show_character_screen
-
-  if (showVideo) {
-    playVideo.value = true
-    return
-  }
-
   if (!TOKEN.value && !USER.value) {
     handleShowDialog()
     return
   }
 
-  await handleGoToCharacter()
-}
-
-const handleGoToCharacter = async () => {
-  if (!hideCharacter.value) {
-    if (
-      !settings.value?.flow?.screens?.spin_gacha_1_screen?.show_point_screen
-    ) {
-      await fetchImageFromApi()
-    }
-
-    if (gachaType.value === 'external') {
-      GACHA_TYPE.value = 'external_prize'
-    }
-    await navigateTo({
-      path: `/spin/character/${spinSlug.value}`,
-      query:
-        gachaType.value === 'external'
-          ? { prize_id: route.query.prize_id, gachaType: 'external' }
-          : undefined,
-    })
-  } else {
-    if (route.path.includes('/spin/prize/point')){
-      useState('GACHA_TYPE', () => 'external_prize')
-      handleShowDialog()
-      return
-    }
-    navigateTo('/dashboard')
+  if (route.path.includes('/spin/prize/point')){
+    useState('GACHA_TYPE', () => 'external_prize')
+    handleShowDialog()
+    return
   }
+  navigateTo('/dashboard')
 }
 
-const futureDateFromMinutes = (minutes) => {
-  const now = new Date()
-  const date = new Date(now.getTime() + minutes * 60 * 1000)
-  return date.toLocaleString()
-}
 const handleKeydown = (event) => {
   if (hasModal.value) return
-  const prevPlayVideo = playVideo.value
   if (event.key === 'Enter') {
     handleButton()
-    if (playVideo.value && prevPlayVideo) {
-      handleGoToCharacter()
-    }
   }
 }
 
@@ -578,18 +183,9 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
 })
 
-onMounted(() => {
-  window.addEventListener('keydown', handleKeydown)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', handleKeydown)
-})
-
-onMounted(() => {
+onMounted(async () => {
   const screens = settings.value?.flow?.screens || {}
 
-  const showVideo = screens.spin_gacha_2_screen?.show_spin_gacha_2_video
   const showPointScreen = screens.spin_gacha_1_screen?.show_point_screen
   const showCharScreen = screens.spin_gacha_2_screen?.show_character_screen
   const showTapScreen = screens.show_user_tap_screen
@@ -604,18 +200,13 @@ onMounted(() => {
     }
   }
 
-  if (!hideCharacter.value && showVideo && !showPointScreen) {
-    playVideo.value = true
-    return
-  }
-
   if (gachaType.value === 'external') {
     GACHA_TYPE.value = 'external_prize'
     const validPassword = useCookie('VALID_PASSWORD')
     validPassword.value = encryptData({ slug: spinSlug.value })
   }
 
-  fetchImageFromApi()
+  await gachaStore.loadGachaData(spinSlug.value, gachaType.value === 'external', route.query)
 
   disabledButton.value = !(showTapScreen || showCharScreen)
 })
