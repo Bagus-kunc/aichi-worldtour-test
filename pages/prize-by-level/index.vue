@@ -65,6 +65,7 @@
     </div>
 
     <div
+      v-if="isFetchingRedeems || redeems.length > 0"
       ref="prizeHistory"
       class="relative flex flex-col px-10 sm:mb-[23%] mb-[28%]"
     >
@@ -127,7 +128,7 @@
           aria-label="Next page"
           @click="handleNextRedeemPage"
         >
-          <IconsArrow class="w-7 h-7 rotate-180" />
+          <IconsArrow class="rotate-180 w-7 h-7" />
         </button>
       </div>
     </div>
@@ -148,7 +149,7 @@
         </p>
       </div>
     </div>
-    <div class="menu-item" @click="handleScrollDown">
+    <div v-if="isFetchingRedeems || redeems.length > 0" class="menu-item" @click="handleScrollDown">
       <div class="flex items-center gap-2 btn-click">
         <p :class="{ 'reverse-mode': $i18n.locale === 'en' }">
           {{ $t('exchangeHistory') }}
@@ -167,11 +168,15 @@
 
 <script setup>
 import { store } from '~/stores/dashboard.js'
+import useGachaStore from '~/composables/useGachaStore'
 
 definePageMeta({
   middleware: 'auth',
   layout: 'without-pb',
 })
+
+const gachaStore = useGachaStore()
+const { worldTour } = storeToRefs(gachaStore)
 
 const prizes = ref([])
 const redeems = ref([])
@@ -201,8 +206,10 @@ const redeemTo = computed(() => {
 const fetchingPrizesData = async () => {
   try {
     isFetchingPrizes.value = true
-    const { data } = await useFetchApi('GET', 'prize-list')
-
+    const { data } = await useFetchApi('GET', 'prize-list', {
+      params: { type: worldTour.value ? 'level' : ['point', 'level'] },
+    })
+    
     prizes.value = data
   } catch (error) {
     console.log(error)
@@ -215,7 +222,7 @@ const fetchingRedeemsData = async (page = redeemPage.value) => {
   try {
     isFetchingRedeems.value = true
     const { data } = await useFetchApi('GET', 'prize-redeemed', {
-      params: { page, per_page: redeemPerPage.value },
+      params: { page, per_page: redeemPerPage.value, type: worldTour.value ? 'level' : ['point', 'level'] },
     })
     redeems.value = data?.data || []
     redeemPage.value = data?.meta?.current_page ?? page

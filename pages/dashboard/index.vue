@@ -27,7 +27,7 @@
       </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-5 mb-5 w-full">
+    <div class="grid w-full grid-cols-2 gap-5 mb-5">
       <div
         v-for="(card, index) in dashboardCards"
         :key="card.key"
