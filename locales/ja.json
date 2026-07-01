@@ -338,9 +338,9 @@
   "characterIntroduction": "キャラ紹介",
   "loginAndEarnPoints": "ログイン後、ポイント獲得",
   "aboutSpin": "ポイント・キャラクターについて",
-  "point":"ポイント",
+  "point": "ポイント",
   "descPoint": "10pt・30pt・50ptのいずれかがランダムで出ます。ポイントを集めて景品をGET！",
-  "character":"キャラクター",
+  "character": "キャラクター",
   "descCharacter": "ポイントと同時に、モリゾー・キッコロが出ます。獲得したキャラクターは、マイページから確認できます。",
   "normalMorizzoAndKiccoro": "通常のモリゾー・キッコロ",
   "localMorizzoAndKiccoro": "ゲームをプレイした各市町村の ご当地モリゾー・キッコロ",
@@ -358,5 +358,6 @@
   "redemptionLocationDescription": "引き換え場所の説明",
   "otherGachaNotAccessible": "このページにはまだアクセスできません。先にGacha Sundra Aで景品を交換してください。",
   "noPrizesAtOtherGacha": "ガチャSundra Bの景品は現在在庫切れです。",
-  "redemptionDate": "引換日"
+  "redemptionDate": "引換日",
+  "expRewards": "EXP報酬一覧"
 }

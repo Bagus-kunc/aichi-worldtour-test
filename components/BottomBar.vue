@@ -35,10 +35,16 @@
               <!-- <span class="text-[13px] font-bold text-center mb-0.5 opacity-90">
                 {{ pointTitleLines[0] }}
               </span> -->
-              <span class="text-[16px] font-extrabold tracking-wide">
+              <template v-if="store.level == null">
+                <Skeleton width="3rem" height="0.85rem" class="mb-[2px] opacity-60" />
+              </template>
+              <span v-else class="text-[16px] font-extrabold tracking-wide">
                 {{ levelText }}
               </span>
-              <span class="text-[11px] font-bold tracking-wider">
+              <template v-if="store.exp == null">
+                <Skeleton width="2.5rem" height="0.7rem" class="opacity-60" />
+              </template>
+              <span v-else class="text-[11px] font-bold tracking-wider">
                 {{ expText }}
               </span>
             </template>
@@ -78,12 +84,9 @@
 </template>
 
 <script setup>
-import iconPin from '~/assets/images/icon-pin.svg'
-import iconStar from '~/assets/images/icon-star.svg'
-import collection from '~/assets/images/collection.png'
-import iconPerson from '~/assets/images/icon-person.png'
-import { store } from '~/stores/dashboard.js'
 import { useRouter } from 'vue-router'
+import { store } from '~/stores/dashboard.js'
+import Skeleton from 'primevue/skeleton'
 import { useI18n } from 'vue-i18n'
 
 const router = useRouter()
@@ -96,11 +99,11 @@ const pointTitleLines = computed(() => {
 })
 
 const levelText = computed(() => {
-  return store.level !== null && store.level !== undefined ? `Lv${store.level}` : 'Lv2'
+  return store.level != null ? `Lv${store.level}` : 'Lv0'
 })
 
 const expText = computed(() => {
-  return store.exp !== null && store.exp !== undefined ? `EXP ${store.exp}` : 'EXP 0000'
+  return store.exp != null ? `EXP ${store.exp}` : 'EXP 0'
 })
 
 const fontSize = ref(28)

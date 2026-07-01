@@ -61,7 +61,7 @@ const useGachaStore = defineStore('useGachaStore', () => {
   const futureDateFromMinutes = (minutes: number) => {
     const now = new Date()
     const date = new Date(now.getTime() + minutes * 60 * 1000)
-    return date.toLocaleString()
+    return date.toISOString()
   }
 
   const populateState = (storage: any) => {
@@ -118,27 +118,40 @@ const useGachaStore = defineStore('useGachaStore', () => {
 
     // 1. Check if localStorage has valid already-spun data
     if (slugData) {
-      if (spinType === 1) {
-        const expired_date = moment(new Date(slugData.spin_date))
-          .add(1, 'days')
-          .startOf('day')
-          .valueOf()
+      const spinTypeVal = spinType ? Number(spinType) : 0
+      let isValid = false
 
-        if (now < expired_date) {
-          populateState(slugData)
-          localStorage.setItem(slugStorageName, encryptData({ ...slugData }))
-          return
+      if (isExternal) {
+        isValid = true
+      } else if (spinTypeVal === 1) {
+        const spinDate = new Date(slugData.spin_date)
+        if (!isNaN(spinDate.getTime())) {
+          const expired_date = moment(spinDate)
+            .add(1, 'days')
+            .startOf('day')
+            .valueOf()
+
+          if (now < expired_date) {
+            isValid = true
+          }
         }
-      } else if (spinType === 3) {
+      } else if (spinTypeVal === 3) {
+        isValid = true
+      } else if ((spinTypeVal === 4 || spinTypeVal === 5) && slugData.spin_date_interval) {
+        const intervalDate = new Date(slugData.spin_date_interval)
+        if (!isNaN(intervalDate.getTime())) {
+          if (intervalDate.getTime() > now) {
+            isValid = true
+          }
+        }
+      } else {
+        isValid = true
+      }
+
+      if (isValid) {
         populateState(slugData)
         localStorage.setItem(slugStorageName, encryptData({ ...slugData }))
         return
-      } else if ((spinType === 4 || spinType === 5) && slugData.spin_date_interval) {
-        if (new Date(slugData.spin_date_interval).getTime() > now) {
-          populateState(slugData)
-          localStorage.setItem(slugStorageName, encryptData({ ...slugData }))
-          return
-        }
       }
     }
 
@@ -303,7 +316,7 @@ const useGachaStore = defineStore('useGachaStore', () => {
           : null,
         is_redirect: true,
         button_name: data.button_name,
-        spin_date: new Date().toLocaleString(),
+        spin_date: new Date().toISOString(),
         hide_character:
           !settings.value?.flow?.screens?.spin_gacha_2_screen
             ?.show_character_screen,

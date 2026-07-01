@@ -357,5 +357,6 @@
   "redemptionLocationDescription": "Redemption Location Description",
   "otherGachaNotAccessible": "This page is not yet accessible. Please exchange your prizes at Gacha Sundra A first",
   "noPrizesAtOtherGacha": "There are no prizes available in Gacha Sundra B.",
-  "redemptionDate": "Redemption Date"
+  "redemptionDate": "Redemption Date",
+  "expRewards": "EXP Rewards"
 }

@@ -797,19 +797,22 @@ const checkSpinEligibility = async () => {
   const slugData = localStorage.getItem(slugStorageName)
   const parse = slugData && decryptData(slugData)
 
-  const spinType = useState('spin_type').value
+  const spinType = Number(useState('spin_type').value || 0)
   const readySpinAfterDate = parse?.spin_date_interval
   const now = new Date().getTime()
 
   if (slugData && spinType === 1) {
-    const expired_date = moment(new Date(parse.spin_date))
-      .add(1, 'days')
-      .startOf('day')
-      .valueOf()
+    const spinDate = new Date(parse.spin_date)
+    if (!isNaN(spinDate.getTime())) {
+      const expired_date = moment(spinDate)
+        .add(1, 'days')
+        .startOf('day')
+        .valueOf()
 
-    if (now < expired_date) {
-      errorMessages.value = t('eligibilityMessageType1')
-      modalSpinWarning.value = true
+      if (now < expired_date) {
+        errorMessages.value = t('eligibilityMessageType1')
+        modalSpinWarning.value = true
+      }
     }
   }
 
@@ -870,7 +873,7 @@ const continueToSpin = async (url) => {
 const futureDateFromMinutes = (minutes) => {
   const now = new Date()
   const date = new Date(now.getTime() + minutes * 60 * 1000)
-  return date.toLocaleString()
+  return date.toISOString()
 }
 
 const handleKeydown = (event) => {
