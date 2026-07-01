@@ -156,23 +156,28 @@
           </div>
         </div>
 
-        <div class="relative inline-flex flex-col w-full mx-auto mt-5">
+        <div
+          v-if="displayBanners.length > 0"
+          class="relative inline-flex flex-col w-full mx-auto mt-5"
+        >
           <Swiper
+            :key="displayBanners.length"
+            :loop="displayBanners.length > 1"
+            :speed="800"
             :spaceBetween="30"
             :centeredSlides="true"
             :autoplay="{
               delay: 5000,
               disableOnInteraction: false,
             }"
-            :pagination="{
-              clickable: true,
-            }"
             :navigation="false"
-            :modules="[Autoplay, Pagination, Navigation]"
+            :modules="[Autoplay, Navigation]"
+            @swiper="onSwiper"
+            @slideChange="onSlideChange"
             class=""
           >
             <SwiperSlide
-              v-for="(item, index) in bannerList"
+              v-for="(item, index) in displayBanners"
               :key="index"
               class="!items-start"
             >
@@ -181,6 +186,20 @@
               </a>
             </SwiperSlide>
           </Swiper>
+
+          <!-- Custom Pagination below Swiper for better contrast and layout -->
+          <div
+            v-if="bannerList.length > 1"
+            class="flex justify-center gap-1.5 mt-2"
+          >
+            <span
+              v-for="(item, index) in bannerList"
+              :key="index"
+              @click="goToSlide(index)"
+              class="inline-block w-[6px] h-[6px] rounded-full cursor-pointer transition-all duration-300"
+              :class="activeIndex === index ? 'bg-exd-gray-scorpion scale-110' : 'bg-gray-300'"
+            />
+          </div>
         </div>
       </div>
 
@@ -287,16 +306,34 @@ const rarityImg = ref('')
 
 const settings = useState('settings')
 
-const bannerList = ref([
-  {
-    banner_url: '#',
-    banner_image: bannerImg,
-  },
-  {
-    banner_url: '#',
-    banner_image: bannerImg1,
-  },
-])
+const bannerList = ref([])
+
+const displayBanners = computed(() => {
+  const list = bannerList.value || []
+  if (list.length === 2) {
+    return [...list, ...list]
+  }
+  return list
+})
+
+const activeIndex = ref(0)
+const swiperInstance = ref(null)
+
+const onSwiper = (swiper) => {
+  swiperInstance.value = swiper
+}
+
+const onSlideChange = (swiper) => {
+  if (bannerList.value && bannerList.value.length > 0) {
+    activeIndex.value = swiper.realIndex % bannerList.value.length
+  }
+}
+
+const goToSlide = (index) => {
+  if (swiperInstance.value) {
+    swiperInstance.value.slideToLoop(index)
+  }
+}
 
 const historyData = settings.value?.character_collection || {}
 
@@ -370,6 +407,8 @@ const fetchingHistoryData = async () => {
       { url: data.character_ig_url, src: instagram, alt: 'Instagram' },
       { url: data.character_tt_url, src: tiktok, alt: 'TikTok' },
     ].filter((link) => link.url)
+
+    bannerList.value = data.character_banners || []
 
     // Memuat peta jika ada koordinat
     if (data.lat && data.long) {
