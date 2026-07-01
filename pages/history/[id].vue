@@ -155,6 +155,33 @@
             </div>
           </div>
         </div>
+
+        <div class="relative inline-flex flex-col w-full mx-auto mt-5">
+          <Swiper
+            :spaceBetween="30"
+            :centeredSlides="true"
+            :autoplay="{
+              delay: 5000,
+              disableOnInteraction: false,
+            }"
+            :pagination="{
+              clickable: true,
+            }"
+            :navigation="false"
+            :modules="[Autoplay, Pagination, Navigation]"
+            class=""
+          >
+            <SwiperSlide
+              v-for="(item, index) in bannerList"
+              :key="index"
+              class="!items-start"
+            >
+              <a :href="item.banner_url" target="_blank" class="w-full">
+                <img :src="item.banner_image" />
+              </a>
+            </SwiperSlide>
+          </Swiper>
+        </div>
       </div>
 
       <div class="inline-flex items-center justify-center w-full gap-3 mb-6">
@@ -223,6 +250,14 @@ import { useRoute } from 'nuxt/app'
 import web1 from '~/assets/icons/web1.png'
 import web2 from '~/assets/icons/web2.png'
 import web3 from '~/assets/icons/web3.png'
+import { Swiper, SwiperSlide } from 'swiper/vue'
+import { Autoplay, Pagination, Navigation } from 'swiper/modules'
+import bannerImg from '~/assets/images/banner.png'
+import bannerImg1 from '~/assets/images/banner1.png'
+
+import 'swiper/css'
+import 'swiper/css/pagination'
+import 'swiper/css/navigation'
 
 definePageMeta({
   layout: 'with-bottom-bar',
@@ -251,6 +286,17 @@ const colorBg = ref('')
 const rarityImg = ref('')
 
 const settings = useState('settings')
+
+const bannerList = ref([
+  {
+    banner_url: '#',
+    banner_image: bannerImg,
+  },
+  {
+    banner_url: '#',
+    banner_image: bannerImg1,
+  },
+])
 
 const historyData = settings.value?.character_collection || {}
 
@@ -615,5 +661,34 @@ watch(LOCALE, async (val) => {
     opacity: 0;
     transform: translateX(100%);
   }
+}
+</style>
+
+<style>
+.swiper {
+  width: 100%;
+  height: 100px;
+}
+
+.swiper-slide {
+  text-align: center;
+  font-size: 18px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.swiper-slide img {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+}
+
+.swiper-pagination-bullet.swiper-pagination-bullet-active {
+  background: white;
+}
+
+.swiper-pagination {
+  top: 78px !important;
 }
 </style>
