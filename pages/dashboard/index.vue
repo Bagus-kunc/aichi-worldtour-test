@@ -249,7 +249,7 @@ const dashboardCards = computed(() => {
     }),
     cards.push({
         key: 'history',
-        title: settings.value?.user_dashboard?.prize_collections?.page_title,
+        title: t('expRewards'),
         icon: settings.value?.user_dashboard?.prize_collections?.icon,
         background: settings.value?.user_dashboard?.prize_collections?.background,
         action: handleGoToLevelPrize,
