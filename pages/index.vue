@@ -8,7 +8,7 @@
     <div v-if="tapSplashScreen && isBackgroundReady" class="flex flex-col grow !bg-no-repeat !bg-center !bg-[length:100%_100%]" :style="{
       background:
         tapSplashScreen?.background.type === 'image'
-          ? `url(${tapSplashScreen?.background.value})`
+          ? `url(${bgTapScreen})`
           : tapSplashScreen?.background.value
     }"></div>
 
@@ -72,6 +72,7 @@
 <script setup>
 import { nextTick } from 'vue'
 import WarningPopUp from '~/components/WarningPopUp.vue'
+import bgTapScreen from '~/assets/images/bg-tap-screen.png'
 
 const route = useRoute()
 const router = useRouter()
@@ -135,8 +136,8 @@ watch(
 
     if (newBackground.type === 'color') {
       isBackgroundReady.value = true;
-    } else if (newBackground.type === 'image' && newBackground.value) {
-      await preloadImage(newBackground.value);
+    } else if (newBackground.type === 'image') {
+      await preloadImage(bgTapScreen);
       isBackgroundReady.value = true;
     }
   },
