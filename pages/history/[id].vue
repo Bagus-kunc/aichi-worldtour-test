@@ -155,6 +155,52 @@
             </div>
           </div>
         </div>
+
+        <div
+          v-if="displayBanners.length > 0"
+          class="relative inline-flex flex-col w-full mx-auto mt-5"
+        >
+          <Swiper
+            :key="displayBanners.length"
+            :loop="displayBanners.length > 1"
+            :speed="800"
+            :spaceBetween="30"
+            :centeredSlides="true"
+            :autoplay="{
+              delay: 5000,
+              disableOnInteraction: false,
+            }"
+            :navigation="false"
+            :modules="[Autoplay, Navigation]"
+            @swiper="onSwiper"
+            @slideChange="onSlideChange"
+            class=""
+          >
+            <SwiperSlide
+              v-for="(item, index) in displayBanners"
+              :key="index"
+              class="!items-start"
+            >
+              <a :href="item.banner_url" target="_blank" class="w-full">
+                <img :src="item.banner_image" />
+              </a>
+            </SwiperSlide>
+          </Swiper>
+
+          <!-- Custom Pagination below Swiper for better contrast and layout -->
+          <div
+            v-if="bannerList.length > 1"
+            class="flex justify-center gap-1.5 mt-2.5"
+          >
+            <span
+              v-for="(item, index) in bannerList"
+              :key="index"
+              @click="goToSlide(index)"
+              class="inline-block w-[6px] h-[6px] rounded-full cursor-pointer transition-all duration-300"
+              :class="activeIndex === index ? 'bg-exd-gray-scorpion scale-110' : 'bg-gray-300'"
+            />
+          </div>
+        </div>
       </div>
 
       <div class="inline-flex items-center justify-center w-full gap-3 mb-6">
@@ -223,6 +269,14 @@ import { useRoute } from 'nuxt/app'
 import web1 from '~/assets/icons/web1.png'
 import web2 from '~/assets/icons/web2.png'
 import web3 from '~/assets/icons/web3.png'
+import { Swiper, SwiperSlide } from 'swiper/vue'
+import { Autoplay, Pagination, Navigation } from 'swiper/modules'
+import bannerImg from '~/assets/images/banner.png'
+import bannerImg1 from '~/assets/images/banner1.png'
+
+import 'swiper/css'
+import 'swiper/css/pagination'
+import 'swiper/css/navigation'
 
 definePageMeta({
   layout: 'with-bottom-bar',
@@ -251,6 +305,35 @@ const colorBg = ref('')
 const rarityImg = ref('')
 
 const settings = useState('settings')
+
+const bannerList = ref([])
+
+const displayBanners = computed(() => {
+  const list = bannerList.value || []
+  if (list.length === 2) {
+    return [...list, ...list]
+  }
+  return list
+})
+
+const activeIndex = ref(0)
+const swiperInstance = ref(null)
+
+const onSwiper = (swiper) => {
+  swiperInstance.value = swiper
+}
+
+const onSlideChange = (swiper) => {
+  if (bannerList.value && bannerList.value.length > 0) {
+    activeIndex.value = swiper.realIndex % bannerList.value.length
+  }
+}
+
+const goToSlide = (index) => {
+  if (swiperInstance.value) {
+    swiperInstance.value.slideToLoop(index)
+  }
+}
 
 const historyData = settings.value?.character_collection || {}
 
@@ -324,6 +407,8 @@ const fetchingHistoryData = async () => {
       { url: data.character_ig_url, src: instagram, alt: 'Instagram' },
       { url: data.character_tt_url, src: tiktok, alt: 'TikTok' },
     ].filter((link) => link.url)
+
+    bannerList.value = data.character_banners || []
 
     // Memuat peta jika ada koordinat
     if (data.lat && data.long) {
@@ -615,5 +700,26 @@ watch(LOCALE, async (val) => {
     opacity: 0;
     transform: translateX(100%);
   }
+}
+</style>
+
+<style scoped>
+:deep(.swiper) {
+  width: 100%;
+  height: auto;
+}
+
+:deep(.swiper-slide) {
+  text-align: center;
+  font-size: 18px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+:deep(.swiper-slide img) {
+  display: block;
+  width: 100%;
+  object-fit: cover;
 }
 </style>
