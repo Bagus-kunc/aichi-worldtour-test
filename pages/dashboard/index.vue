@@ -443,13 +443,13 @@ onMounted(() => {
 })
 </script>
 
-<style>
-.swiper {
+<style scoped>
+:deep(.swiper) {
   width: 100%;
-  height: 100px;
+  height: auto;
 }
 
-.swiper-slide {
+:deep(.swiper-slide) {
   text-align: center;
   font-size: 18px;
   display: flex;
@@ -457,17 +457,18 @@ onMounted(() => {
   align-items: center;
 }
 
-.swiper-slide img {
+:deep(.swiper-slide img) {
   display: block;
   width: 100%;
   object-fit: cover;
 }
 
-.swiper-pagination-bullet.swiper-pagination-bullet-active {
+:deep(.swiper-pagination-bullet.swiper-pagination-bullet-active) {
   background: white;
 }
 
-.swiper-pagination {
-  top: 78px !important;
+:deep(.swiper-pagination) {
+  bottom: 8px !important;
+  top: auto !important;
 }
 </style>

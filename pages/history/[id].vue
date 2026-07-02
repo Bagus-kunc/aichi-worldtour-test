@@ -190,7 +190,7 @@
           <!-- Custom Pagination below Swiper for better contrast and layout -->
           <div
             v-if="bannerList.length > 1"
-            class="flex justify-center gap-1.5 mt-2"
+            class="flex justify-center gap-1.5 mt-2.5"
           >
             <span
               v-for="(item, index) in bannerList"
@@ -703,13 +703,13 @@ watch(LOCALE, async (val) => {
 }
 </style>
 
-<style>
-.swiper {
+<style scoped>
+:deep(.swiper) {
   width: 100%;
-  height: 100px;
+  height: auto;
 }
 
-.swiper-slide {
+:deep(.swiper-slide) {
   text-align: center;
   font-size: 18px;
   display: flex;
@@ -717,17 +717,9 @@ watch(LOCALE, async (val) => {
   align-items: center;
 }
 
-.swiper-slide img {
+:deep(.swiper-slide img) {
   display: block;
   width: 100%;
   object-fit: cover;
-}
-
-.swiper-pagination-bullet.swiper-pagination-bullet-active {
-  background: white;
-}
-
-.swiper-pagination {
-  top: 78px !important;
 }
 </style>
