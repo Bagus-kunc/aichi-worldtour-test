@@ -675,11 +675,68 @@ const handleKeydown = (event) => {
   }
 }
 
+const createShootingStar = (e) => {
+  if (!import.meta.client) return
+  const clickX = e.clientX
+  const clickY = e.clientY
+
+  const colors = [
+    { main: '#FFE875', glow: '#FFB400' }, // Gold
+    { main: '#E391FF', glow: '#BA00FF' }, // Purple
+    { main: '#ffffff', glow: '#DCF0FF' }  // White
+  ]
+  const selected = colors[Math.floor(Math.random() * colors.length)]
+
+  const star = document.createElement('div')
+  star.className = 'shooting-star-fx'
+  star.style.setProperty('--star-color', selected.main)
+  star.style.setProperty('--star-glow', selected.glow)
+  document.body.appendChild(star)
+
+  const startX = clickX + 150 + window.scrollX
+  const startY = clickY - 100 + window.scrollY
+  const endX = clickX - 150 + window.scrollX
+  const endY = clickY + 100 + window.scrollY
+
+  gsap.set(star, {
+    x: startX,
+    y: startY,
+    rotation: 146.3,
+    opacity: 0,
+    scaleX: 0.1,
+  })
+
+  gsap.to(star, {
+    x: endX,
+    y: endY,
+    opacity: 1,
+    scaleX: 1,
+    duration: 0.5,
+    ease: 'power2.out',
+  })
+
+  gsap.to(star, {
+    opacity: 0,
+    scaleX: 0.1,
+    delay: 0.35,
+    duration: 0.25,
+    ease: 'power2.in',
+    onComplete: () => {
+      star.remove()
+    }
+  })
+}
+
+const handleGlobalClick = (e) => {
+  createShootingStar(e)
+}
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
   if (effect.value) {
     window.addEventListener('deviceorientation', handleDeviceOrientation)
   }
+  window.addEventListener('click', handleGlobalClick)
 })
 
 onBeforeUnmount(() => {
@@ -687,6 +744,7 @@ onBeforeUnmount(() => {
   if (effect.value) {
     window.removeEventListener('deviceorientation', handleDeviceOrientation)
   }
+  window.removeEventListener('click', handleGlobalClick)
   isCalibrated = false
   if (loopRafId) cancelAnimationFrame(loopRafId)
   if (burstTimeoutId) clearTimeout(burstTimeoutId)
@@ -1124,5 +1182,30 @@ img {
 .fizzy-container-vortex {
   transform: translateZ(-35px) scale(1) rotate(0deg);
   transform-style: preserve-3d;
+}
+</style>
+
+<style>
+.shooting-star-fx {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, var(--star-color) 70%, #ffffff 100%);
+  transform-origin: right center;
+  pointer-events: none;
+  z-index: 9999;
+  filter: drop-shadow(0 0 3px var(--star-color)) drop-shadow(0 0 6px var(--star-glow));
+  will-change: transform, opacity;
+}
+.shooting-star-fx::after {
+  content: '✦';
+  position: absolute;
+  right: -6px;
+  top: -8px;
+  color: #fff;
+  font-size: 14px;
+  text-shadow: 0 0 4px #fff, 0 0 8px var(--star-color);
 }
 </style>
