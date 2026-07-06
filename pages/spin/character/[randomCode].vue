@@ -1002,6 +1002,7 @@ const createShootingStar = (e) => {
     rotation: 146.3,
     opacity: 0,
     scaleX: 0.1,
+    force3D: true,
   })
 
   gsap.to(star, {
@@ -1009,16 +1010,18 @@ const createShootingStar = (e) => {
     y: endY,
     opacity: 1,
     scaleX: 1,
-    duration: 0.5,
+    duration: 0.4,
     ease: 'power2.out',
+    force3D: true,
   })
 
   gsap.to(star, {
     opacity: 0,
     scaleX: 0.1,
-    delay: 0.35,
-    duration: 0.25,
+    delay: 0.25,
+    duration: 0.2,
     ease: 'power2.in',
+    force3D: true,
     onComplete: () => {
       star.remove()
     }
@@ -1711,7 +1714,6 @@ img {
   transform-origin: right center;
   pointer-events: none;
   z-index: 9999;
-  filter: drop-shadow(0 0 3px var(--star-color)) drop-shadow(0 0 6px var(--star-glow));
   will-change: transform, opacity;
 }
 .shooting-star-fx::after {
@@ -1721,6 +1723,6 @@ img {
   top: -8px;
   color: #fff;
   font-size: 14px;
-  text-shadow: 0 0 4px #fff, 0 0 8px var(--star-color);
+  text-shadow: 0 0 3px var(--star-color);
 }
 </style>
