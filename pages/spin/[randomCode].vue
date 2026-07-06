@@ -7,9 +7,7 @@
   <div
     v-show="
       !playVideo &&
-      (!settings?.flow?.screens?.show_loading_screen ||
-        settings?.flow?.screens?.show_before_gacha_screen ||
-        isSplashComplete)
+      (!settings?.flow?.screens?.show_loading_screen || isSplashComplete)
     "
     class="flex flex-col grow"
   >
@@ -399,6 +397,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import moment from 'moment'
 import close from '~/assets/images/close.svg'
+import useGachaStore from '~/composables/useGachaStore'
 
 const router = useRouter()
 const route = useRoute()
@@ -896,6 +895,14 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
   document.body.classList.remove('modal-open')
+})
+
+const gachaStore = useGachaStore()
+
+watch(playVideo, (newValue) => {
+  if (newValue) {
+    gachaStore.loadGachaData(spinSlug.value, gachaType.value === 'external', route.query)
+  }
 })
 
 watch(isNotAllowed, (newValue) => {
