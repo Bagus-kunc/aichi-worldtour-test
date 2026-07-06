@@ -399,15 +399,22 @@ const updateCardPhysics = () => {
     }
   }
 
-  // Spring physics integration
-  const forceX = (targetX - currentX) * stiffness
-  const forceY = (targetY - currentY) * stiffness
+  // Spring physics integration when hovered, smooth transition back without bounce when released
+  if (!isHovered.value) {
+    currentX += (targetX - currentX) * 0.1
+    currentY += (targetY - currentY) * 0.1
+    velocityX = 0
+    velocityY = 0
+  } else {
+    const forceX = (targetX - currentX) * stiffness
+    const forceY = (targetY - currentY) * stiffness
 
-  velocityX = (velocityX + forceX) * damping
-  velocityY = (velocityY + forceY) * damping
+    velocityX = (velocityX + forceX) * damping
+    velocityY = (velocityY + forceY) * damping
 
-  currentX += velocityX
-  currentY += velocityY
+    currentX += velocityX
+    currentY += velocityY
+  }
 
   el.style.setProperty('--rotateX', `${currentX}deg`)
   el.style.setProperty('--rotateY', `${currentY}deg`)
@@ -464,7 +471,6 @@ const animateGather = (toGather) => {
     // 1. Release: fling back with overshoot back ease, rotate back to 0, preserving z-depth layer
     scaleTween = gsap.to(fizzyContainer.value, {
       scale: 1.0,
-      rotation: 0,
       z: -35,
       duration: 0.8,
       ease: "back.out(2.5)"
