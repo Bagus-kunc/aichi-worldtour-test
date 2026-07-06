@@ -2,6 +2,7 @@
   <div
     v-show="!playVideo"
     class="relative flex flex-col items-center !bg-no-repeat justify-center !bg-center !bg-cover grow"
+    :class="{ 'animation-skipped': isAnimationSkipped }"
     :style="{
       background:
         gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.background?.type === 'image'
@@ -9,22 +10,57 @@
           : gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.background?.value,
     }"
     @touchmove="(e) => e.preventDefault()"
+    @click="handleScreenTap"
   >
-    <Button
-      v-if="!hideCharacterInfo"
-      @click="handleBtnIntroduce"
-      :class="[!introduceBgColor ? 'bg-rainbow' : '']"
-      :style="{ background: introduceBgColor || undefined }"
-      class="!absolute text-white font-bold flex justify-center bottom-[12%] items-center rounded-full px-4 py-3 h-[14.222vw] w-[41.522vw] max-w-[191px] max-h-[65px] text-[3vw] sm:text-[16px] !z-[100]"
+    <!-- White Flash Impact overlay (triggered at 100ms on load) -->
+    <div 
+      class="absolute inset-0 bg-white pointer-events-none z-[100]" 
+      :class="isImageLoaded ? 'animate-flash-impact' : 'opacity-0'"
+    ></div>
+
+    <!-- Radial Particle Burst Container (triggered at 1350ms on top of circle) -->
+    <!-- <div ref="burstContainer" class="absolute inset-0 z-30 overflow-visible pointer-events-none"></div> -->
+    <!-- Introduce Button Wrapper: handles the smooth intro slide (z-30 to stay on top and clickable) -->
+    <div 
+      v-if="!hideCharacterInfo" 
+      class="!absolute bottom-[12%] z-30"
+      :class="isImageLoaded ? 'animate-btn-intro' : ''"
+      style="opacity: 0;"
     >
-      {{ $t('characterIntroduction') }}
-      <img
-        :src="opIntro ? minusIcon : plusIcon"
-        alt="plus icon"
-        width="15%"
-        height="15%"
-      />
-    </Button>
+      <Button
+        @click.stop="handleBtnIntroduce"
+        :class="[!introduceBgColor ? 'bg-rainbow' : '']"
+        :style="{ background: introduceBgColor || undefined }"
+        class="premium-glow-btn text-white font-bold flex justify-center items-center rounded-full px-10 py-3 h-[14.222vw] w-auto min-w-[170px] max-h-[65px] text-[3vw] sm:text-[16px] overflow-hidden whitespace-nowrap animate-btn-float"
+      >
+        <!-- Text wrapper: stays centered -->
+        <span class="text-center pointer-events-none">
+          {{ $t('characterIntroduction') }}
+        </span>
+
+        <!-- Sliding & morphing absolute icon wrapper (locked on the right) -->
+        <div 
+          class="absolute top-1/2 -translate-y-1/2 left-[calc(100%-31px)] sm:left-[calc(100%-35px)] transition-all duration-300 flex items-center justify-center pointer-events-none"
+          :class="isMorphing ? 'morph-pulse-active' : ''"
+          style="width: 21px; height: 21px;"
+        >
+          <!-- Plus icon: rotate out and fade when open -->
+          <img
+            :src="plusIcon"
+            alt="plus icon"
+            class="absolute object-contain w-full h-full transition-all duration-300 ease-out"
+            :class="opIntro ? 'opacity-0 rotate-180 scale-50' : 'opacity-100 rotate-0 scale-100'"
+          />
+          <!-- Minus icon: rotate in and fade when open -->
+          <img
+            :src="minusIcon"
+            alt="minus icon"
+            class="absolute object-contain w-full h-full transition-all duration-300 ease-out"
+            :class="opIntro ? 'opacity-100 rotate-0 scale-100' : 'opacity-0 -rotate-180 scale-50'"
+          />
+        </div>
+      </Button>
+    </div>
 
     <SparkleStart v-if="!worldTour" className="top-3 z-30" />
 
@@ -48,24 +84,29 @@
       </p>
     </div>
 
-    <img
-      v-if="worldTour"
-      src="/assets/images/vs.png"
-      alt="gacha2"
-      class="absolute top-0 left-1/2 transform -translate-x-1/2 w-[75vw] max-w-[360px] h-auto object-contain z-20"
-      loading="eager"
-      decoding="async"
-      fetchpriority="high"
-    />
-    <img
-      v-if="worldTour"
-      :src="gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.get_character_title_image"
-      alt="gacha2"
-      class="absolute top-[17%] left-1/2 transform -translate-x-1/2 w-[82vw] max-w-[370px] h-auto object-contain z-20"
-      loading="eager"
-      decoding="async"
-      fetchpriority="high"
-    />
+    <!-- VS Logo Wrapper -->
+    <div v-if="worldTour" class="absolute top-[1%] z-10 left-1/2" :class="isImageLoaded ? 'animate-vs-intro' : ''" style="opacity: 0;">
+      <img
+        src="/assets/images/vs.png"
+        alt="VS Logo Wrapper"
+        class="w-[55vw] max-w-[260px] h-auto object-contain animate-vs-float"
+        loading="eager"
+        decoding="async"
+        fetchpriority="high"
+      />
+    </div>
+    
+    <!-- Challenger Title Image Wrapper -->
+    <div v-if="worldTour" class="absolute top-[15.5%] left-1/2 z-10" :class="isImageLoaded ? 'animate-title-intro' : ''" style="opacity: 0;">
+      <img
+        :src="gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.get_character_title_image"
+        alt="Challenger Title Image Wrapper"
+        class="w-[82vw] max-w-[370px] h-auto object-contain animate-title-float"
+        loading="eager"
+        decoding="async"
+        fetchpriority="high"
+      />
+    </div>
 
     <img
       v-if="!worldTour"
@@ -87,8 +128,52 @@
       fetchpriority="high"
     />
     <div class="absolute inset-0 z-20 flex justify-center">
-      <div v-if="worldTour" class="relative top-1/2 -translate-y-[50%] bg-[url('~/assets/images/circle.png')] bg-no-repeat bg-center bg-contain w-[75vw] h-[75vw] max-w-[350px] max-h-[350px] flex items-center justify-center">
-        <img v-if="characterImageUrl" :src="characterImageUrl" alt="character" class="w-[70%] h-[70%] object-contain" />
+      <!-- Holographic Card Scene -->
+      <div
+        v-if="worldTour"
+        ref="holoCardRef"
+        class="holo-scene relative top-1/2 -translate-y-[50%] w-[75vw] h-[75vw] max-w-[350px] max-h-[350px] z-20"
+        @mousemove="onCardMove"
+        @mouseenter="onCardEnter"
+        @mouseleave="onCardReset"
+        @touchmove.stop.passive="onCardTouchMove"
+        @touchend.stop="onCardReset"
+      >
+        <!-- Spin Wrapper: handles the grand 3-second reveal rotation -->
+        <div class="holo-spin-wrapper" :class="isImageLoaded ? 'animate-intro-spin' : ''">
+          <!-- Ink swirl / background glow aura (Layer 3, z-[1] behind circle) -->
+          <div 
+            class="absolute inset-0 bg-[url('~/assets/images/circle-blur.png')] bg-no-repeat bg-center bg-contain opacity-55 animate-swirl-rotate pointer-events-none z-[1]"
+            style="transform: translateZ(-15px);"
+          ></div>
+
+          <div class="holo-card bg-[url('~/assets/images/circle.png')] bg-no-repeat bg-center bg-contain w-full h-full flex items-center justify-center relative z-[2]">
+            <!-- Holographic Sheen Reflection -->
+            <div class="holo-sheen pointer-events-none"></div>
+
+            <!-- 3D stacked character: 3 layers di preserve-3d space (with zoom reveal intro) -->
+            <div v-if="characterImageUrl" class="char-3d-wrap" :class="isImageLoaded ? 'animate-char-intro' : ''" style="opacity: 0;">
+              <!-- Layer terdalam: shadow silhouette -->
+              <img :src="characterImageUrl" alt="" class="char-layer char-shadow" aria-hidden="true" />
+              <!-- Layer tengah: mid-depth, sedikit blur -->
+              <img :src="characterImageUrl" alt="" class="char-layer char-mid" aria-hidden="true" />
+              <!-- Layer depan: paling tajam, pop ke luar -->
+              <img :src="characterImageUrl" alt="character" class="char-layer char-front" @load="handleImageLoad" />
+            </div>
+
+            <!-- Holographic Glare/Shine overlay on top of character -->
+            <div class="holo-glare pointer-events-none"></div>
+
+            <!-- Fizzy spots: continuous ambient stars (ditarik ke dalam sumbu Z belakang circle) -->
+            <div 
+              v-if="effect" 
+              ref="fizzyContainer" 
+              class="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-[-1]" 
+              :class="isImageLoaded ? 'animate-stars-spin' : ''"
+              style="transform: translateZ(-35px); transform-style: preserve-3d;"
+            ></div>
+          </div>
+        </div>
       </div>
       <CircleSpinCharacter
         v-if="!worldTour"
@@ -103,22 +188,32 @@
         height="100%"
       />
 
+      <!-- Character Name Box Wrapper: handles the smooth intro pop (z-30) -->
       <div
         v-if="
           settings?.flow?.screens?.spin_gacha_2_screen?.show_character_title && charName
         "
-        class="absolute flex justify-center h-auto px-4 py-3 bg-white rounded-lg text-exd-gray-scorpion"
-        :class="
+        class="absolute z-30 flex justify-center h-auto px-4 py-3 bg-white rounded-lg text-exd-gray-scorpion"
+        style="opacity: 0;"
+        :class="[
+          isImageLoaded ? 'animate-name-intro' : '',
           hideCharacterInfo
             ? 'sm:bottom-[15%] bottom-[14.5%]'
             : 'sm:bottom-[23%] bottom-[22%]'
-        "
+        ]"
       >
-        <p class="text-[15px] max-w-[300px] text-center">{{ charName }}</p>
+        <div class="animate-name-float">
+          <p class="text-[15px] max-w-[300px] text-center">{{ charName }}</p>
+        </div>
       </div>
     </div>
 
-    <div class="absolute bottom-0 w-full">
+    <div 
+      class="absolute bottom-0 z-30 w-full" 
+      :class="isImageLoaded ? 'animate-cta-intro' : ''"
+      style="opacity: 0;"
+      @click.stop
+    >
       <SolidButton
         :on-click="handleButton"
         :label="gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.button_text"
@@ -312,7 +407,282 @@ const introduceBgColor = computed(() => {
 
 const { setSourceFrom } = useRegister()
 
+const effect = computed(() => {
+  return true
+})
+
+
+const fizzyContainer = ref(null)
+
+const initFizzySpots = () => {
+  if (!fizzyContainer.value) return
+  // Bersihkan sisa render sebelumnya jika ada
+  fizzyContainer.value.innerHTML = ''
+  
+  const fragment = document.createDocumentFragment()
+  const totalStars = 250 // Dinaikkan menjadi 250 agar sangat lebat, rapat, dan megah
+  for (let i = 0; i < totalStars; i++) {
+    const star = document.createElement('div')
+    star.textContent = '✦'
+    const angleDeg = i * (360 / totalStars)
+    const angleRad  = angleDeg * (Math.PI / 180)
+    
+    // Mulai dekat dari pusat tengah lingkaran (radius 15px - 50px)
+    const startR    = 15 + Math.random() * 35
+    // Berakhir jauh di luar lingkaran (radius 195px - 335px)
+    const endR      = startR + 180 + Math.random() * 150
+    
+    const size      = Math.floor(Math.random() * 10) + 12
+    const duration  = 2400 + Math.random() * 1000 // Diperlambat agar gerakannya lembut dan mengalir anggun
+    // Delay POSITIF (staggered) agar bintang keluar secara bertahap
+    const delay     = Math.random() * 800
+    const hue1      = Math.floor(Math.random() * 360)
+    const hue2      = (hue1 + 180) % 360
+    const sx = Math.cos(angleRad) * startR
+    const sy = Math.sin(angleRad) * startR
+    const ex = Math.cos(angleRad) * endR
+    const ey = Math.sin(angleRad) * endR
+    
+    // Gunakan text-shadow (ultra-fast) + GPU Layer Promotion (will-change)
+    star.style.cssText = `position:absolute;left:50%;top:50%;width:${size}px;height:${size}px;font-size:${size}px;margin-left:${-size/2}px;margin-top:${-size/2}px;color:#fff;opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;line-height:1;text-shadow: 0 0 3px #fff, -2px -2px 6px hsla(${hue1},95%,65%,0.6), 2px 2px 6px hsla(${hue2},95%,65%,0.6); transform-style: preserve-3d; will-change: transform, opacity;`
+    
+    star.animate(
+      [
+        { opacity: 0,    transform: `translate3d(${sx}px,${sy}px,-10px) scale(0.4) rotate(0deg)` },
+        { opacity: 0.95, offset: 0.15 },
+        { opacity: 0.95, offset: 0.85 },
+        { opacity: 0,    transform: `translate3d(${ex}px,${ey}px,10px) scale(1.3) rotate(270deg)` },
+      ],
+      { duration, delay, fill: 'none', easing: 'cubic-bezier(0.25, 1, 0.5, 1)', iterations: Infinity }
+    )
+    fragment.appendChild(star)
+  }
+  fizzyContainer.value.appendChild(fragment)
+}
+
+
+// === Holographic card with spring physics & elastic swing ===
+const holoCardRef = ref(null)
+const isHovered = ref(false)
+const hasOrientationData = ref(false)
+
+// Physics variables
+let currentX = 0
+let currentY = 0
+let targetX = 0
+let targetY = 0
+let velocityX = 0
+let velocityY = 0
+let loopRafId = null
+
+let smoothBeta = 0
+let smoothGamma = 0
+let isCalibrated = false
+let baseBeta = 0
+let baseGamma = 0
+
+// Spring constants
+const stiffness = 0.15 // Kekuatan pegas (lebih besar agar gerakan mengikuti lebih cepat & ringan)
+const damping = 0.82   // Friksi/hambatan (respons cepat dengan kestabilan tinggi)
+
+const handleDeviceOrientation = (e) => {
+  if (e.beta === null || e.gamma === null) return
+
+  // Calibrate the initial posture on the first event receipt
+  if (!isCalibrated) {
+    baseBeta = e.beta
+    baseGamma = e.gamma
+    isCalibrated = true
+  }
+
+  // Calculate differences from calibrated baseline
+  const deltaBeta = e.beta - baseBeta
+  const deltaGamma = e.gamma - baseGamma
+
+  // Clamping range: delta beta [-30, 30], delta gamma [-30, 30]
+  const beta = Math.min(Math.max(deltaBeta, -30), 30)
+  const gamma = Math.min(Math.max(deltaGamma, -30), 30)
+
+  // Low pass filter (0.25 filterFactor) untuk respon yang jauh lebih cepat dan ringan tanpa jitter
+  smoothBeta = smoothBeta * 0.75 + beta * 0.25
+  smoothGamma = smoothGamma * 0.75 + gamma * 0.25
+
+  // Map phone tilt angles to targetX (vertical tilt) and targetY (horizontal tilt)
+  targetX = (smoothBeta / 30) * 16
+  targetY = (smoothGamma / 30) * 20
+
+  hasOrientationData.value = true
+}
+
+const requestOrientationPermission = async () => {
+  if (
+    typeof DeviceOrientationEvent !== 'undefined' &&
+    typeof DeviceOrientationEvent.requestPermission === 'function'
+  ) {
+    try {
+      const permissionState = await DeviceOrientationEvent.requestPermission()
+      if (permissionState === 'granted') {
+        window.addEventListener('deviceorientation', handleDeviceOrientation)
+      }
+    } catch (err) {
+      console.warn('DeviceOrientation permission denied or failed:', err)
+    }
+  }
+}
+
+const updateCardPhysics = () => {
+  const el = holoCardRef.value
+  if (!el) {
+    loopRafId = requestAnimationFrame(updateCardPhysics)
+    return
+  }
+
+  // Jika tidak di-hover dan tidak ada input giroskop, berayun lambat seperti pendulum gantung
+  if (!isHovered.value) {
+    if (!hasOrientationData.value) {
+      const time = Date.now() * 0.0018
+      targetX = Math.sin(time) * 9.5          // Ayunan ke atas-bawah lebih lebar
+      targetY = Math.sin(time * 0.7 + 1.2) * 11.5 // Ayunan ke kiri-kanan lebih elastis
+    }
+  }
+
+  // Spring physics integration
+  const forceX = (targetX - currentX) * stiffness
+  const forceY = (targetY - currentY) * stiffness
+
+  velocityX = (velocityX + forceX) * damping
+  velocityY = (velocityY + forceY) * damping
+
+  currentX += velocityX
+  currentY += velocityY
+
+  el.style.setProperty('--rotateX', `${currentX}deg`)
+  el.style.setProperty('--rotateY', `${currentY}deg`)
+  el.style.setProperty('--rawX', currentX)
+  el.style.setProperty('--rawY', currentY)
+
+  loopRafId = requestAnimationFrame(updateCardPhysics)
+}
+
+const onCardEnter = () => {
+  isHovered.value = true
+}
+
+const onCardMove = (e) => {
+  const el = holoCardRef.value
+  if (!el) return
+  isHovered.value = true
+
+  const rect = el.getBoundingClientRect()
+  const px = Math.min(Math.max((e.clientX - rect.left) / rect.width,  0), 1)
+  const py = Math.min(Math.max((e.clientY - rect.top)  / rect.height, 0), 1)
+
+  // Target rotasi tilt maksimal
+  targetY =  (px - 0.5) * 34
+  targetX = -(py - 0.5) * 26
+}
+
+const onCardReset = () => {
+  isHovered.value = false
+}
+
+const onCardTouchMove = (e) => {
+  if (e.touches.length) {
+    onCardMove({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY })
+  }
+}
+// ========================
+
+// Pastikan inisialisasi bintang terpicu begitu DOM container ter-render
+watch(fizzyContainer, (newVal) => {
+  if (newVal) {
+    initFizzySpots()
+  }
+})
+
+
 const opIntro = ref(false)
+const isMorphing = ref(false)
+const isImageLoaded = ref(false)
+
+const isAnimationSkipped = ref(false)
+const isAnimationFinished = ref(false)
+const burstContainer = ref(null)
+
+let burstTimeoutId = null
+let finishTimeoutId = null
+
+const triggerParticleBurst = () => {
+  if (!burstContainer.value) return
+  
+  // Kosongkan burst container jika sudah terisi sebelumnya
+  burstContainer.value.innerHTML = ''
+  
+  const count = 16
+  const fragment = document.createDocumentFragment()
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div')
+    el.className = 'burst-particle'
+    el.textContent = '✦'
+    
+    // Distribusi sudut sebar radial (360 derajat / jumlah partikel + sedikit acak)
+    const angle = (i * (360 / count) + (Math.random() * 15 - 7.5)) * (Math.PI / 180)
+    const distance = 90 + Math.random() * 60 // sebar radial antara 90px - 150px
+    const dx = Math.cos(angle) * distance
+    const dy = Math.sin(angle) * distance
+    
+    el.style.setProperty('--dx', `${dx}px`)
+    el.style.setProperty('--dy', `${dy}px`)
+    
+    const size = 14 + Math.floor(Math.random() * 12)
+    
+    fragment.appendChild(el)
+  }
+  burstContainer.value.appendChild(fragment)
+}
+
+const handleImageLoad = () => {
+  if (isImageLoaded.value) return
+  isImageLoaded.value = true
+  
+  nextTick(() => {
+    initFizzySpots()
+    
+    // Ledakan bintang radial di milidetik ke-1350
+    burstTimeoutId = setTimeout(() => {
+      triggerParticleBurst()
+    }, 1350)
+    
+    // Selesai seluruh timeline masuk di milidetik ke-2200
+    finishTimeoutId = setTimeout(() => {
+      isAnimationFinished.value = true
+    }, 2200)
+  })
+}
+
+const handleScreenTap = () => {
+  requestOrientationPermission()
+  // Hanya ijinkan tap-to-skip jika gambar telah termuat dan animasi masuk sedang aktif
+  if (!isImageLoaded.value || isAnimationFinished.value) return
+  
+  // Batalkan seluruh timeout tertunda
+  if (burstTimeoutId) clearTimeout(burstTimeoutId)
+  if (finishTimeoutId) clearTimeout(finishTimeoutId)
+  
+  isAnimationSkipped.value = true
+  isAnimationFinished.value = true
+  
+  // Pastikan partikel burst meledak sekali saat dilewati
+  triggerParticleBurst()
+}
+
+// Trigger morph pulse animation when opIntro toggles
+watch(opIntro, () => {
+  isMorphing.value = true
+  setTimeout(() => {
+    isMorphing.value = false
+  }, 500)
+})
 
 const hasModal = ref(false)
 const errorMessages = ref('')
@@ -383,6 +753,7 @@ const { t } = useI18n()
 const handleCloseModalLogin = () => (modalLogin.value = false)
 
 const handleButton = async () => {
+  requestOrientationPermission()
   const showVideo =
     settings.value?.flow?.screens?.spin_gacha_2_screen?.show_spin_gacha_2_video
   const showPointScreen =
@@ -455,14 +826,32 @@ const handleKeydown = (event) => {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
+  window.addEventListener('deviceorientation', handleDeviceOrientation)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('deviceorientation', handleDeviceOrientation)
+  isCalibrated = false
+  if (loopRafId) cancelAnimationFrame(loopRafId)
+  if (burstTimeoutId) clearTimeout(burstTimeoutId)
+  if (finishTimeoutId) clearTimeout(finishTimeoutId)
 })
 
 onMounted(async () => {
   await gachaStore.loadGachaData(spinSlug.value, gachaType.value === 'external', route.query)
+
+  await nextTick()
+  
+  // Start the physical tilt/sway loop
+  loopRafId = requestAnimationFrame(updateCardPhysics)
+
+  // Fallback pengaman jika event @load gambar tidak terpicu (misal gambar diambil langsung dari cache browser)
+  setTimeout(() => {
+    if (!isImageLoaded.value) {
+      handleImageLoad()
+    }
+  }, 1200)
 
   if (!settings.value?.flow?.screens?.show_user_tap_screen) {
     disabledButton.value = true
@@ -474,7 +863,7 @@ onMounted(async () => {
 })
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 ::v-deep(.p-dialog-header) {
   display: none;
 }
@@ -551,6 +940,86 @@ onMounted(async () => {
     0% 0% no-repeat padding-box;
 }
 
+/* Premium Glow & Shimmer Button Style */
+.premium-glow-btn {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 
+    0 4px 15px rgba(0, 0, 0, 0.3),
+    0 0 10px rgba(57, 132, 234, 0.4),
+    inset 0 1px 1px rgba(255, 255, 255, 0.3);
+  transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(4px);
+}
+
+.premium-glow-btn:hover {
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 
+    0 8px 25px rgba(0, 0, 0, 0.4),
+    0 0 20px rgba(219, 53, 219, 0.8),
+    inset 0 1px 2px rgba(255, 255, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.premium-glow-btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* Shimmer Sweep Overlay */
+.premium-glow-btn::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -75%;
+  width: 40%;
+  height: 200%;
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: rotate(28deg);
+  animation: btnShimmerSweep 5s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+  pointer-events: none;
+}
+
+/* Keyframes untuk ayunan dan kilatan */
+@keyframes buttonFloating {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes btnShimmerSweep {
+  0% {
+    left: -75%;
+  }
+  15%, 100% {
+    left: 135%;
+  }
+}
+
+/* Morph pulse animation */
+.morph-pulse-active {
+  animation: morphPulse 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+@keyframes morphPulse {
+  0%, 100% {
+    transform: translateY(-50%) scale(1);
+  }
+  50% {
+    transform: translateY(-50%) scale(1.68); /* membesar di tengah jalan */
+  }
+}
+
+
+
 .fade-slide-enter-active,
 .fade-slide-leave-active {
   transition: all 0.3s ease;
@@ -568,4 +1037,448 @@ onMounted(async () => {
   scrollbar-width: thin;
   scrollbar-color: #9a9a9a transparent; /* thumb dan track */
 }
+
+/* Holographic Card Effect */
+.holo-scene {
+  perspective: 900px;
+  perspective-origin: 50% 50%;
+  --posx: 50%;
+  --posy: 50%;
+  --rotateX: 0deg;
+  --rotateY: 0deg;
+  --hyp: 0;
+  --holo-opacity: 0;
+  filter: drop-shadow(0 30px 50px rgba(0,0,0,0.55));
+}
+
+.holo-card {
+  border-radius: 50%;
+  transform: rotateX(var(--rotateX)) rotateY(var(--rotateY));
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+
+/* Holographic Sheen (Rainbow Foil) */
+.holo-sheen {
+  position: absolute;
+  inset: 15px;
+  border-radius: 50%;
+  z-index: 5;
+  background: linear-gradient(
+    115deg,
+    rgba(0, 231, 255, 0) 10%,
+    rgba(0, 231, 255, 0.25) 30%,
+    rgba(235, 139, 255, 0.3) 45%,
+    rgba(255, 0, 127, 0.35) 50%,
+    rgba(0, 231, 255, 0.3) 65%,
+    rgba(255, 230, 0, 0.25) 80%,
+    rgba(0, 231, 255, 0) 90%
+  );
+  background-size: 200% 200%;
+  background-position: calc(50% + var(--rawY, 0) * 1.5%) calc(50% - var(--rawX, 0) * 1.5%);
+  mix-blend-mode: overlay;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(5px);
+  will-change: background-position;
+  transition: opacity 500ms ease-out;
+}
+
+.animate-intro-spin .holo-sheen {
+  opacity: 0.8;
+}
+
+/* Holographic Glare (White Reflection Ray) */
+.holo-glare {
+  position: absolute;
+  inset: 15px;
+  border-radius: 50%;
+  z-index: 20; /* On top of character */
+  background: linear-gradient(
+    115deg,
+    rgba(168, 85, 247, 0) 25%,
+    rgba(168, 85, 247, 0.2) 45%,
+    rgba(192, 132, 252, 0.5) 50%,
+    rgba(168, 85, 247, 0.2) 55%,
+    rgba(168, 85, 247, 0) 75%
+  );
+  background-size: 200% 200%;
+  background-position: calc(50% + var(--rawY, 0) * 2%) calc(50% - var(--rawX, 0) * 2%);
+  mix-blend-mode: overlay;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(25px); /* In front of 3D character front layer */
+  will-change: background-position;
+  transition: opacity 500ms ease-out;
+}
+
+.animate-intro-spin .holo-glare {
+  opacity: 0.85;
+}
+
+
+/* 3D Stacked Character */
+.char-3d-wrap {
+  position: relative;
+  width: 70%;
+  height: 70%;
+  transform-style: preserve-3d;
+  z-index: 10;
+}
+
+.char-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Layer 1: drop-shadow silhouette — paling dalam */
+.char-shadow {
+  transform: translateZ(-22px) translate(6px, 10px) scale(1.04);
+  filter: brightness(0) blur(7px) opacity(0.55);
+}
+
+/* Layer 2: soft mid copy — kedalaman sedang */
+.char-mid {
+  transform: translateZ(-8px) translate(2px, 4px) scale(1.015);
+  filter: brightness(0.55) saturate(0.4) blur(1px);
+  opacity: 0.7;
+  mix-blend-mode: multiply;
+}
+
+/* Layer 3: sharp front copy — paling depan, paling terang */
+.char-front {
+  transform: translateZ(18px);
+  filter: brightness(1.08) drop-shadow(0 -4px 12px rgba(255,255,255,0.25));
+}
+/* end 3d character */
+
+/* White Flash Impact Animation overlay */
+.animate-flash-impact {
+  animation: flashImpact 400ms ease-out 100ms forwards;
+}
+@keyframes flashImpact {
+  0% { opacity: 0; }
+  25% { opacity: 0.35; }
+  100% { opacity: 0; }
+}
+
+/* Character 3D Image Pop Intro (Punch-In at 1150ms) */
+.animate-char-intro {
+  animation: charPunchIn 350ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 1150ms forwards;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+@keyframes charPunchIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.6) translateZ(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateZ(18px);
+  }
+}
+
+/* VS Logo Animations (Overshoot scale 3x -> 1x at 200ms with end shake) */
+.animate-vs-intro {
+  animation: vsIntro 450ms cubic-bezier(0.17, 0.9, 0.4, 1.4) 200ms forwards;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+
+.animate-vs-float {
+  animation: vsFloat 3.8s ease-in-out infinite 2200ms;
+  will-change: transform;
+}
+
+@keyframes vsIntro {
+  0% { 
+    opacity: 0; 
+    transform: translate(-50%, -5vh) scale(3) skewX(-15deg); 
+  }
+  70% { 
+    opacity: 1; 
+    transform: translate(-50%, 0) scale(1) skewX(0); 
+  }
+  80% { transform: translate(-50%, 0) scale(1) translate(-2px, 1px); }
+  90% { transform: translate(-50%, 0) scale(1) translate(2px, -1px); }
+  95% { transform: translate(-50%, 0) scale(1) translate(-1px, -1px); }
+  100% { 
+    opacity: 1; 
+    transform: translate(-50%, 0) scale(1) translate(0, 0); 
+  }
+}
+
+@keyframes vsFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(4px) scale(1.025);
+  }
+}
+
+/* Challenger Title Animations (Slide up at 550ms) */
+.animate-title-intro {
+  animation: titleIntro 500ms cubic-bezier(0.2, 0.8, 0.3, 1) 550ms forwards;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+
+.animate-title-float {
+  animation: titleFloat 4s ease-in-out infinite 2200ms;
+  will-change: transform;
+}
+
+@keyframes titleIntro {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 12vh) scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes titleFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* Character Name (charName) Card Animation (Slide down from circle at 850ms) */
+.animate-name-intro {
+  animation: nameIntro 500ms cubic-bezier(0.2, 0.8, 0.3, 1) 850ms forwards;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+
+.animate-name-float {
+  animation: nameFloat 3.5s ease-in-out infinite 2200ms;
+  will-change: transform;
+}
+
+@keyframes nameIntro {
+  0% {
+    opacity: 0;
+    transform: translateY(-8vh) scale(0.7);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nameFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* Introduce Button Intro Animation (Slide up at 1700ms) */
+.animate-btn-intro {
+  animation: btnIntro 350ms cubic-bezier(0.2, 0.8, 0.3, 1) 1700ms forwards;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+
+.animate-btn-float {
+  animation: buttonFloating 3.6s ease-in-out infinite 2200ms;
+  will-change: transform;
+}
+
+@keyframes btnIntro {
+  0% {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* CTA Main Button Intro Animation (Slide up at 1850ms) */
+.animate-cta-intro {
+  animation: ctaIntro 350ms cubic-bezier(0.2, 0.8, 0.3, 1) 1850ms forwards;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+
+@keyframes ctaIntro {
+  0% {
+    opacity: 0;
+    transform: translateY(50px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* CTA Arrow Nudge Idle Animation (Nudges X right-left continuously) */
+::v-deep(.animate-cta-intro svg) {
+  animation: arrowNudge 1.2s ease-in-out infinite 2200ms;
+}
+
+@keyframes arrowNudge {
+  0%, 100% {
+    transform: rotate(180deg) translateX(0);
+  }
+  50% {
+    transform: rotate(180deg) translateX(-6px);
+  }
+}
+
+/* Circle Gacha Reveal Vortex Animation (Iris Wipe starting at 850ms) */
+.holo-spin-wrapper {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transform-style: preserve-3d;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.animate-intro-spin {
+  animation: cardIrisWipe 500ms cubic-bezier(0.2, 0.8, 0.3, 1) 850ms forwards;
+  opacity: 0;
+}
+
+@keyframes cardIrisWipe {
+  0% {
+    opacity: 0;
+    clip-path: circle(0% at 50% 50%);
+  }
+  100% {
+    opacity: 1;
+    clip-path: circle(150% at 50% 50%);
+  }
+}
+
+/* Ink Swirl Rotate Animation (Starts at 850ms) */
+.animate-swirl-rotate {
+  animation: swirlSpin 6s linear infinite 850ms;
+  will-change: transform;
+}
+
+@keyframes swirlSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Stars Vortex Trail Animation (Fade-in over 400ms on load) */
+.animate-stars-spin {
+  animation: starsFadeIn 400ms ease-out forwards;
+  will-change: opacity;
+}
+
+@keyframes starsFadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* One-shot Particle Radial Burst */
+.burst-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0px;
+  height: 0px;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: burst-out 700ms cubic-bezier(0.15, 0.6, 0.3, 1) forwards;
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes burst-out {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(0, 0) scale(1) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.3) rotate(180deg);
+  }
+}
+
+/* --- TAP TO SKIP OVERRIDES --- */
+.animation-skipped .animate-vs-intro,
+.animation-skipped .animate-title-intro,
+.animation-skipped .animate-name-intro,
+.animation-skipped .animate-btn-intro,
+.animation-skipped .animate-char-intro,
+.animation-skipped .animate-intro-spin,
+.animation-skipped .animate-stars-spin,
+.animation-skipped .animate-cta-intro {
+  animation-delay: 0s !important;
+  animation-duration: 0s !important;
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+.animation-skipped .animate-vs-float { animation-delay: 0s !important; }
+.animation-skipped .animate-title-float { animation-delay: 0s !important; }
+.animation-skipped .animate-name-float { animation-delay: 0s !important; }
+.animation-skipped .animate-btn-float { animation-delay: 0s !important; }
+.animation-skipped ::v-deep(.animate-cta-intro svg) { animation-delay: 0s !important; }
+
+/* --- PREFERS REDUCED MOTION --- */
+@media (prefers-reduced-motion: reduce) {
+  .animate-vs-intro,
+  .animate-title-intro,
+  .animate-name-intro,
+  .animate-btn-intro,
+  .animate-char-intro,
+  .animate-intro-spin,
+  .animate-stars-spin,
+  .animate-cta-intro,
+  .burst-particle {
+    animation-delay: 0s !important;
+    animation-duration: 200ms !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+  .animate-vs-float,
+  .animate-title-float,
+  .animate-name-float,
+  .animate-btn-float,
+  ::v-deep(.animate-cta-intro svg) {
+    animation: none !important;
+  }
+}
+
+/* Block browser menus on image long-press/hold */
+img {
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+  -webkit-touch-callout: none !important;
+}
 </style>
+
