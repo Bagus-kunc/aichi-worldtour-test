@@ -83,9 +83,20 @@
             <!-- Fizzy spots: continuous ambient stars -->
             <div 
               ref="fizzyContainer" 
-              class="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-[-1]" 
+              class="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-[-1] fizzy-container-vortex" 
               :class="isImageLoaded ? 'animate-stars-spin' : ''"
-              style="transform: translateZ(-35px); transform-style: preserve-3d;"
+            ></div>
+
+            <!-- Interactive Overlay to capture hold events reliably, bypassing WebKit 3D pointer issues -->
+            <div 
+              class="absolute inset-0 z-30 cursor-pointer pointer-events-auto bg-transparent rounded-full"
+              style="transform: translateZ(50px);"
+              @mousedown.stop="startHolding"
+              @mouseup.stop="stopHolding"
+              @mouseleave.stop="stopHolding"
+              @touchstart.stop.prevent="startHolding"
+              @touchend.stop="stopHolding"
+              @touchcancel.stop="stopHolding"
             ></div>
           </div>
         </div>
@@ -177,6 +188,7 @@
 <script setup>
 import { storeToRefs } from 'pinia'
 import useGachaStore from '~/composables/useGachaStore'
+import { gsap } from 'gsap'
 import moment from 'moment'
 import { useI18n } from 'vue-i18n'
 
@@ -406,9 +418,120 @@ const updateCardPhysics = () => {
 }
 
 const fizzyContainer = ref(null)
+const isGathered = ref(false)
+let starAnimations = []
+let currentPlaybackRate = 1.0
+let speedTween = null
+let scaleTween = null
+let rotateTween = null
+
+const animateGather = (toGather) => {
+  if (speedTween) speedTween.kill()
+  if (scaleTween) scaleTween.kill()
+  if (rotateTween) rotateTween.kill()
+  
+  if (toGather) {
+    // 1. Draw in: scale to 0.58 (orbit just outside the circle) and start rotating, preserving z-depth layer
+    scaleTween = gsap.to(fizzyContainer.value, {
+      scale: 0.58,
+      z: -35,
+      duration: 1.2,
+      ease: "power2.out"
+    })
+    
+    rotateTween = gsap.to(fizzyContainer.value, {
+      rotation: "+=360",
+      z: -35,
+      duration: 3.5, // Slowed down rotation from 1.5s to 3.5s
+      repeat: -1,
+      ease: "none"
+    })
+    
+    // 2. Slow down speed: transition playbackRate of all stars to 0.45
+    const speedObj = { value: currentPlaybackRate }
+    speedTween = gsap.to(speedObj, {
+      value: 0.45,
+      duration: 0.6,
+      ease: "power2.out",
+      onUpdate: () => {
+        currentPlaybackRate = speedObj.value
+        starAnimations.forEach(anim => {
+          try { anim.playbackRate = currentPlaybackRate } catch (e) {}
+        })
+      }
+    })
+  } else {
+    // 1. Release: fling back with overshoot back ease, rotate back to 0, preserving z-depth layer
+    scaleTween = gsap.to(fizzyContainer.value, {
+      scale: 1.0,
+      rotation: 0,
+      z: -35,
+      duration: 0.8,
+      ease: "back.out(2.5)"
+    })
+    
+    // 2. Playback speed spike and decay:
+    // Instantly spike to 2.5, then decay back to 1.0
+    const speedObj = { value: currentPlaybackRate }
+    speedTween = gsap.to(speedObj, {
+      value: 2.5,
+      duration: 0.1,
+      ease: "power1.in",
+      onUpdate: () => {
+        currentPlaybackRate = speedObj.value
+        starAnimations.forEach(anim => {
+          try { anim.playbackRate = currentPlaybackRate } catch (e) {}
+        })
+      },
+      onComplete: () => {
+        // Decay back to 1.0
+        speedTween = gsap.to(speedObj, {
+          value: 1.0,
+          duration: 0.5,
+          ease: "power2.out",
+          onUpdate: () => {
+            currentPlaybackRate = speedObj.value
+            starAnimations.forEach(anim => {
+              try { anim.playbackRate = currentPlaybackRate } catch (e) {}
+            })
+          }
+        })
+      }
+    })
+  }
+}
+
+const isHolding = ref(false)
+
+const startHolding = (e) => {
+  if (!isImageLoaded.value) return
+  
+  isHolding.value = true
+  isGathered.value = true
+  animateGather(true)
+  
+  window.addEventListener('mouseup', globalReleaseHandler)
+  window.addEventListener('touchend', globalReleaseHandler)
+}
+
+const stopHolding = () => {
+  if (!isHolding.value) return
+  isHolding.value = false
+  isGathered.value = false
+  animateGather(false)
+  
+  window.removeEventListener('mouseup', globalReleaseHandler)
+  window.removeEventListener('touchend', globalReleaseHandler)
+}
+
+const globalReleaseHandler = () => {
+  stopHolding()
+}
+
 const initFizzySpots = () => {
   if (!fizzyContainer.value) return
   fizzyContainer.value.innerHTML = ''
+  starAnimations = []
   
   const fragment = document.createDocumentFragment()
   const totalStars = 250
@@ -424,16 +547,36 @@ const initFizzySpots = () => {
     const size      = Math.floor(Math.random() * 10) + 12
     const duration  = 2400 + Math.random() * 1000
     const delay     = Math.random() * 800
-    const hue1      = Math.floor(Math.random() * 360)
-    const hue2      = (hue1 + 180) % 360
     const sx = Math.cos(angleRad) * startR
     const sy = Math.sin(angleRad) * startR
     const ex = Math.cos(angleRad) * endR
     const ey = Math.sin(angleRad) * endR
     
-    star.style.cssText = `position:absolute;left:50%;top:50%;width:${size}px;height:${size}px;font-size:${size}px;margin-left:${-size/2}px;margin-top:${-size/2}px;color:#fff;opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;line-height:1;text-shadow: 0 0 3px #fff, -2px -2px 6px hsla(${hue1},95%,65%,0.6), 2px 2px 6px hsla(${hue2},95%,65%,0.6); transform-style: preserve-3d; will-change: transform, opacity;`
+    // Randomize color schemes: Gold, Purple, and sparkling White
+    let starColor = '#ffffff'
+    let textShadow = ''
+    const colorRand = Math.random()
     
-    star.animate(
+    if (colorRand < 0.38) {
+      // Gold Star
+      starColor = '#FFE875'
+      const goldHue = 35 + Math.floor(Math.random() * 15)
+      textShadow = `0 0 4px #ffffff, 0 0 10px #FFD700, -2px -2px 6px hsla(${goldHue}, 100%, 50%, 0.8), 2px 2px 6px hsla(${(goldHue + 20) % 360}, 100%, 65%, 0.6)`
+    } else if (colorRand < 0.76) {
+      // Purple Star
+      starColor = '#F3D2FF'
+      const purpleHue = 270 + Math.floor(Math.random() * 30)
+      textShadow = `0 0 4px #ffffff, 0 0 10px #E0B0FF, -2px -2px 6px hsla(${purpleHue}, 100%, 65%, 0.8), 2px 2px 6px hsla(${(purpleHue + 40) % 360}, 100%, 60%, 0.6)`
+    } else {
+      // Shiny White Star
+      starColor = '#FFFFFF'
+      const cyanHue = 180 + Math.floor(Math.random() * 40)
+      textShadow = `0 0 4px #ffffff, 0 0 10px #ffffff, -2px -2px 6px hsla(${cyanHue}, 100%, 75%, 0.7), 2px 2px 6px hsla(${(cyanHue + 100) % 360}, 100%, 70%, 0.5)`
+    }
+    
+    star.style.cssText = `position:absolute;left:50%;top:50%;width:${size}px;height:${size}px;font-size:${size}px;margin-left:${-size/2}px;margin-top:${-size/2}px;color:${starColor};opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;line-height:1;text-shadow:${textShadow}; transform-style: preserve-3d; will-change: transform, opacity;`
+    
+    const anim = star.animate(
       [
         { opacity: 0,    transform: `translate3d(${sx}px,${sy}px,-10px) scale(0.4) rotate(0deg)` },
         { opacity: 0.95, offset: 0.15 },
@@ -442,6 +585,10 @@ const initFizzySpots = () => {
       ],
       { duration, delay, fill: 'none', easing: 'cubic-bezier(0.25, 1, 0.5, 1)', iterations: Infinity }
     )
+    
+    anim.playbackRate = currentPlaybackRate
+    
+    starAnimations.push(anim)
     fragment.appendChild(star)
   }
   fizzyContainer.value.appendChild(fragment)
@@ -538,6 +685,11 @@ onBeforeUnmount(() => {
   if (loopRafId) cancelAnimationFrame(loopRafId)
   if (burstTimeoutId) clearTimeout(burstTimeoutId)
   if (finishTimeoutId) clearTimeout(finishTimeoutId)
+  if (speedTween) speedTween.kill()
+  if (scaleTween) scaleTween.kill()
+  if (rotateTween) rotateTween.kill()
+  window.removeEventListener('mouseup', globalReleaseHandler)
+  window.removeEventListener('touchend', globalReleaseHandler)
 })
 
 onMounted(async () => {
@@ -960,5 +1112,11 @@ img {
   user-select: none !important;
   -webkit-user-drag: none !important;
   -webkit-touch-callout: none !important;
+}
+
+/* Vortex/Fling effect for ambient stars container */
+.fizzy-container-vortex {
+  transform: translateZ(-35px) scale(1) rotate(0deg);
+  transform-style: preserve-3d;
 }
 </style>

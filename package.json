@@ -23,6 +23,7 @@
     "eslint-config-prettier": "^8.6.0",
     "eslint-plugin-nuxt": "^4.0.0",
     "eslint-plugin-prettier": "^4.2.1",
+    "gsap": "^3.15.0",
     "japan-postal-code": "^0.3.0",
     "lodash.debounce": "^4.0.8",
     "mapbox-gl": "^3.5.2",
