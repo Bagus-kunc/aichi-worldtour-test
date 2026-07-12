@@ -2,7 +2,7 @@
   <div
     v-show="!playVideo"
     class="relative flex flex-col items-center !bg-no-repeat justify-center !bg-center !bg-cover grow"
-    :class="{ 'animation-skipped': isAnimationSkipped }"
+    :class="['effect-tier-' + typeEffect, { 'animation-skipped': isAnimationSkipped }]"
     :style="{
       background:
         gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.background?.type === 'image'
@@ -133,6 +133,7 @@
         v-if="worldTour"
         ref="holoCardRef"
         class="holo-scene relative top-1/2 -translate-y-[50%] w-[75vw] h-[75vw] max-w-[350px] max-h-[350px] z-20"
+        :class="`effect-tier-${typeEffect}`"
         @mousemove="onCardMove"
         @mouseenter="onCardEnter"
         @mouseleave="onCardReset"
@@ -143,13 +144,19 @@
         <div class="holo-spin-wrapper" :class="isImageLoaded ? 'animate-intro-spin' : ''">
           <!-- Ink swirl / background glow aura (Layer 3, z-[1] behind circle) -->
           <div 
-            class="absolute inset-0 bg-[url('~/assets/images/circle-blur.png')] bg-no-repeat bg-center bg-contain opacity-55 animate-swirl-rotate pointer-events-none z-[1]"
+            class="absolute inset-0 bg-[url('~/assets/images/circle-blur.png')] bg-no-repeat bg-center bg-contain opacity-55 animate-swirl-rotate pointer-events-none z-[1] ink-swirl-glow"
             style="transform: translateZ(-15px);"
+          ></div>
+
+          <!-- Mythic Celestial Light Rays (Only visible on Tier 5) -->
+          <div 
+            class="mythic-light-rays absolute inset-0 pointer-events-none z-[1]"
+            style="transform: translateZ(-10px);"
           ></div>
 
           <div class="holo-card bg-[url('~/assets/images/circle.png')] bg-no-repeat bg-center bg-contain w-full h-full flex items-center justify-center relative z-[2]">
             <!-- Holographic Sheen Reflection -->
-            <div class="holo-sheen pointer-events-none"></div>
+            <div class="pointer-events-none holo-sheen"></div>
 
             <!-- 3D stacked character: 3 layers di preserve-3d space (with zoom reveal intro) -->
             <div v-if="characterImageUrl" class="char-3d-wrap" :class="isImageLoaded ? 'animate-char-intro' : ''" style="opacity: 0;">
@@ -162,7 +169,7 @@
             </div>
 
             <!-- Holographic Glare/Shine overlay on top of character -->
-            <div class="holo-glare pointer-events-none"></div>
+            <div class="pointer-events-none holo-glare"></div>
 
             <!-- Fizzy spots: continuous ambient stars (ditarik ke dalam sumbu Z belakang circle) -->
             <div 
@@ -174,7 +181,7 @@
 
             <!-- Interactive Overlay to capture hold events reliably, bypassing WebKit 3D pointer issues -->
             <div 
-              class="absolute inset-0 z-30 cursor-pointer pointer-events-auto bg-transparent rounded-full"
+              class="absolute inset-0 z-30 bg-transparent rounded-full cursor-pointer pointer-events-auto"
               style="transform: translateZ(50px);"
               @mousedown.stop="startHolding"
               @mouseup.stop="stopHolding"
@@ -195,6 +202,7 @@
         :charTitleImage="
           gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.get_character_title_image
         "
+        :typeEffect="typeEffect"
         width="100%"
         height="100%"
       />
@@ -369,6 +377,7 @@
 
   <AutoplayVideo
     v-if="playVideo"
+    class="grow"
     :trigger-play="playVideo"
     :src="gacha?.spin_gacha_2_screen?.gacha_2_video"
     :muted="isInstagram"
@@ -422,6 +431,10 @@ const { setSourceFrom } = useRegister()
 const effect = computed(() => {
   return true
 })
+
+// Dynamic rarity animation tier: 1 (Common), 2 (Rare), 3 (Epic), 4 (Legendary), 5 (Mythic)
+// Adjust this value to test different dynamic styles
+const typeEffect = ref(5)
 
 
 const fizzyContainer = ref(null)
@@ -540,7 +553,17 @@ const initFizzySpots = () => {
   starAnimations = []
   
   const fragment = document.createDocumentFragment()
-  const totalStars = 250 // Dinaikkan menjadi 250 agar sangat lebat, rapat, dan megah
+  
+  // Mobile device check to cap particles and prevent lag
+  const isMobile = import.meta.client && /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+  
+  // Dynamic particle count based on typeEffect (capped on mobile)
+  let totalStars = 50
+  if (typeEffect.value === 2) totalStars = isMobile ? 50 : 100
+  else if (typeEffect.value === 3) totalStars = isMobile ? 80 : 180
+  else if (typeEffect.value === 4) totalStars = isMobile ? 100 : 250
+  else if (typeEffect.value === 5) totalStars = isMobile ? 120 : 350
+  
   for (let i = 0; i < totalStars; i++) {
     const star = document.createElement('div')
     star.textContent = '✦'
@@ -553,33 +576,72 @@ const initFizzySpots = () => {
     const endR      = startR + 180 + Math.random() * 150
     
     const size      = Math.floor(Math.random() * 10) + 12
-    const duration  = 2400 + Math.random() * 1000 // Diperlambat agar gerakannya lembut dan mengalir anggun
+    const duration  = (2400 + Math.random() * 1000) * (typeEffect.value === 1 ? 1.5 : typeEffect.value === 5 ? 0.75 : 1) // slow/fast base speed
     const delay     = Math.random() * 800
     const sx = Math.cos(angleRad) * startR
     const sy = Math.sin(angleRad) * startR
     const ex = Math.cos(angleRad) * endR
     const ey = Math.sin(angleRad) * endR
     
-    // Randomize color schemes: Gold, Purple, and sparkling White
+    // Dynamic color schemes based on typeEffect
     let starColor = '#ffffff'
     let textShadow = ''
-    const colorRand = Math.random()
     
-    if (colorRand < 0.38) {
-      // Gold Star
-      starColor = '#FFE875'
-      const goldHue = 35 + Math.floor(Math.random() * 15)
-      textShadow = `0 0 4px #ffffff, 0 0 10px #FFD700, -2px -2px 6px hsla(${goldHue}, 100%, 50%, 0.8), 2px 2px 6px hsla(${(goldHue + 20) % 360}, 100%, 65%, 0.6)`
-    } else if (colorRand < 0.76) {
-      // Purple Star
-      starColor = '#F3D2FF'
-      const purpleHue = 270 + Math.floor(Math.random() * 30)
-      textShadow = `0 0 4px #ffffff, 0 0 10px #E0B0FF, -2px -2px 6px hsla(${purpleHue}, 100%, 65%, 0.8), 2px 2px 6px hsla(${(purpleHue + 40) % 360}, 100%, 60%, 0.6)`
-    } else {
-      // Shiny White Star
-      starColor = '#FFFFFF'
-      const cyanHue = 180 + Math.floor(Math.random() * 40)
-      textShadow = `0 0 4px #ffffff, 0 0 10px #ffffff, -2px -2px 6px hsla(${cyanHue}, 100%, 75%, 0.7), 2px 2px 6px hsla(${(cyanHue + 100) % 360}, 100%, 70%, 0.5)`
+    if (typeEffect.value === 1) {
+      // Tier 1: Common (Bronze / Earthy)
+      const colorRand = Math.random()
+      if (colorRand < 0.5) {
+        starColor = '#CD7F32' // Bronze
+        textShadow = `0 0 4px #ffffff, 0 0 10px #CD7F32, -1px -1px 3px rgba(205, 127, 50, 0.6)`
+      } else {
+        starColor = '#E6E6E6' // Subtle White/Gray
+        textShadow = `0 0 4px #ffffff, 0 0 8px #cccccc`
+      }
+    } else if (typeEffect.value === 2) {
+      // Tier 2: Rare (Cyan Wind / Ice Blue)
+      const colorRand = Math.random()
+      if (colorRand < 0.6) {
+        starColor = '#00E2EB' // Cyan
+        textShadow = `0 0 4px #ffffff, 0 0 10px #00E2EB, -2px -2px 6px rgba(0, 226, 235, 0.7)`
+      } else {
+        starColor = '#A5F2F3' // Soft light blue
+        textShadow = `0 0 4px #ffffff, 0 0 8px #A5F2F3`
+      }
+    } else if (typeEffect.value === 3) {
+      // Tier 3: Epic (Flame Ruby - Crimson Red / Magenta)
+      const colorRand = Math.random()
+      if (colorRand < 0.6) {
+        starColor = '#FF4500' // Orange Red
+        textShadow = `0 0 4px #ffffff, 0 0 10px #FF4500, -2px -2px 6px rgba(255, 69, 0, 0.8), 2px 2px 6px rgba(255, 0, 127, 0.6)`
+      } else {
+        starColor = '#FF007F' // Hot Pink / Magenta
+        textShadow = `0 0 4px #ffffff, 0 0 10px #FF007F`
+      }
+    } else if (typeEffect.value === 4) {
+      // Tier 4: Legendary (Golden Star - Gold / Warm Yellow)
+      const colorRand = Math.random()
+      if (colorRand < 0.6) {
+        starColor = '#FFE875' // Gold
+        const goldHue = 35 + Math.floor(Math.random() * 15)
+        textShadow = `0 0 4px #ffffff, 0 0 10px #FFD700, -2px -2px 6px hsla(${goldHue}, 100%, 50%, 0.8), 2px 2px 6px hsla(${(goldHue + 20) % 360}, 100%, 65%, 0.6)`
+      } else {
+        starColor = '#FFFFFF'
+        textShadow = `0 0 4px #ffffff, 0 0 10px #ffffff`
+      }
+    } else if (typeEffect.value === 5) {
+      // Tier 5: Mythic (Cosmic Nebula - Deep Purple / Magenta / Neon Pink)
+      const colorRand = Math.random()
+      if (colorRand < 0.4) {
+        starColor = '#B235D8' // Purple
+        const purpleHue = 270 + Math.floor(Math.random() * 30)
+        textShadow = `0 0 4px #ffffff, 0 0 10px #E0B0FF, -2px -2px 6px hsla(${purpleHue}, 100%, 65%, 0.8), 2px 2px 6px hsla(${(purpleHue + 40) % 360}, 100%, 60%, 0.6)`
+      } else if (colorRand < 0.8) {
+        starColor = '#FF007F' // Neon Pink
+        textShadow = `0 0 4px #ffffff, 0 0 12px #FF007F, -2px -2px 6px rgba(255, 0, 127, 0.8)`
+      } else {
+        starColor = '#00FFFF' // Cosmic Cyan
+        textShadow = `0 0 4px #ffffff, 0 0 10px #00FFFF, 2px 2px 6px rgba(0, 255, 255, 0.6)`
+      }
     }
     
     star.style.cssText = `position:absolute;left:50%;top:50%;width:${size}px;height:${size}px;font-size:${size}px;margin-left:${-size/2}px;margin-top:${-size/2}px;color:${starColor};opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;line-height:1;text-shadow:${textShadow}; transform-style: preserve-3d; will-change: transform, opacity;`
@@ -767,7 +829,13 @@ const triggerParticleBurst = () => {
   // Kosongkan burst container jika sudah terisi sebelumnya
   burstContainer.value.innerHTML = ''
   
-  const count = 16
+  // Dynamic burst particle count based on typeEffect
+  let count = 10
+  if (typeEffect.value === 2) count = 16
+  else if (typeEffect.value === 3) count = 24
+  else if (typeEffect.value === 4) count = 36
+  else if (typeEffect.value === 5) count = 50
+
   const fragment = document.createDocumentFragment()
   for (let i = 0; i < count; i++) {
     const el = document.createElement('div')
@@ -785,6 +853,30 @@ const triggerParticleBurst = () => {
     
     const size = 14 + Math.floor(Math.random() * 12)
     
+    // Dynamic burst color logic
+    let particleColor = '#ffffff'
+    let textShadow = ''
+    if (typeEffect.value === 1) {
+      particleColor = '#CD7F32'
+      textShadow = '0 0 5px #CD7F32'
+    } else if (typeEffect.value === 2) {
+      particleColor = '#00E2EB'
+      textShadow = '0 0 8px #00E2EB'
+    } else if (typeEffect.value === 3) {
+      particleColor = '#FF4500'
+      textShadow = '0 0 10px #FF4500, 0 0 15px #FF007F'
+    } else if (typeEffect.value === 4) {
+      particleColor = '#FFD700'
+      textShadow = '0 0 12px #FFD700, 0 0 20px #ffffff'
+    } else if (typeEffect.value === 5) {
+      particleColor = '#B235D8'
+      textShadow = '0 0 12px #B235D8, 0 0 20px #FF007F, 0 0 30px #00FFFF'
+    }
+    
+    el.style.color = particleColor
+    el.style.textShadow = textShadow
+    el.style.fontSize = `${size}px`
+    
     fragment.appendChild(el)
   }
   burstContainer.value.appendChild(fragment)
@@ -797,15 +889,35 @@ const handleImageLoad = () => {
   nextTick(() => {
     initFizzySpots()
     
-    // Ledakan bintang radial di milidetik ke-1350
+    // Dynamic entry animation delays per tier
+    let burstDelay = 1350
+    let finishDelay = 2200
+    if (typeEffect.value === 1) {
+      burstDelay = 400
+      finishDelay = 1000
+    } else if (typeEffect.value === 2) {
+      burstDelay = 700
+      finishDelay = 1500
+    } else if (typeEffect.value === 3) {
+      burstDelay = 1350
+      finishDelay = 2200
+    } else if (typeEffect.value === 4) {
+      burstDelay = 1600
+      finishDelay = 2800
+    } else if (typeEffect.value === 5) {
+      burstDelay = 2200
+      finishDelay = 3500
+    }
+
+    // Ledakan bintang radial
     burstTimeoutId = setTimeout(() => {
       triggerParticleBurst()
-    }, 1350)
+    }, burstDelay)
     
-    // Selesai seluruh timeline masuk di milidetik ke-2200
+    // Selesai seluruh timeline masuk
     finishTimeoutId = setTimeout(() => {
       isAnimationFinished.value = true
-    }, 2200)
+    }, finishDelay)
   })
 }
 
@@ -973,75 +1085,14 @@ const handleKeydown = (event) => {
   }
 }
 
-const createShootingStar = (e) => {
-  if (!import.meta.client) return
-  const clickX = e.clientX
-  const clickY = e.clientY
-
-  const colors = [
-    { main: '#FFE875', glow: '#FFB400' }, // Gold
-    { main: '#E391FF', glow: '#BA00FF' }, // Purple
-    { main: '#ffffff', glow: '#DCF0FF' }  // White
-  ]
-  const selected = colors[Math.floor(Math.random() * colors.length)]
-
-  const star = document.createElement('div')
-  star.className = 'shooting-star-fx'
-  star.style.setProperty('--star-color', selected.main)
-  star.style.setProperty('--star-glow', selected.glow)
-  document.body.appendChild(star)
-
-  const startX = clickX + 150 + window.scrollX
-  const startY = clickY - 100 + window.scrollY
-  const endX = clickX - 150 + window.scrollX
-  const endY = clickY + 100 + window.scrollY
-
-  gsap.set(star, {
-    x: startX,
-    y: startY,
-    rotation: 146.3,
-    opacity: 0,
-    scaleX: 0.1,
-    force3D: true,
-  })
-
-  gsap.to(star, {
-    x: endX,
-    y: endY,
-    opacity: 1,
-    scaleX: 1,
-    duration: 0.4,
-    ease: 'power2.out',
-    force3D: true,
-  })
-
-  gsap.to(star, {
-    opacity: 0,
-    scaleX: 0.1,
-    delay: 0.25,
-    duration: 0.2,
-    ease: 'power2.in',
-    force3D: true,
-    onComplete: () => {
-      star.remove()
-    }
-  })
-}
-
-const handleGlobalClick = (e) => {
-  createShootingStar(e)
-}
-
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
   window.addEventListener('deviceorientation', handleDeviceOrientation)
-  window.addEventListener('click', handleGlobalClick)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
   window.removeEventListener('deviceorientation', handleDeviceOrientation)
-  window.removeEventListener('click', handleGlobalClick)
   isCalibrated = false
   if (loopRafId) cancelAnimationFrame(loopRafId)
   if (burstTimeoutId) clearTimeout(burstTimeoutId)
@@ -1701,28 +1752,359 @@ img {
   transform: translateZ(-35px) scale(1) rotate(0deg);
   transform-style: preserve-3d;
 }
+
+/* --- DYNAMIC RARITY TIER EFFECTS (TIER 1 - 5) --- */
+
+/* TIER 1: Common - Bronze/Earthy */
+.effect-tier-1 {
+  .holo-card {
+    box-shadow: 0 0 15px rgba(205, 127, 50, 0.4), inset 0 0 10px rgba(205, 127, 50, 0.2);
+  }
+  .holo-sheen {
+    background: linear-gradient(
+      115deg,
+      rgba(205, 127, 50, 0) 10%,
+      rgba(255, 255, 255, 0.15) 30%,
+      rgba(205, 127, 50, 0.2) 50%,
+      rgba(255, 255, 255, 0.15) 70%,
+      rgba(205, 127, 50, 0) 90%
+    );
+  }
+  .ink-swirl-glow {
+    filter: grayscale(100%) brightness(0.6) sepia(50%) !important;
+    opacity: 0.25 !important;
+  }
+}
+
+/* TIER 2: Rare - Cyan Wind/Ice */
+.effect-tier-2 {
+  .holo-card {
+    box-shadow: 0 0 25px rgba(0, 226, 235, 0.5), inset 0 0 15px rgba(0, 226, 235, 0.25);
+    border: 1px solid rgba(0, 226, 235, 0.3);
+  }
+  .holo-sheen {
+    background: linear-gradient(
+      115deg,
+      rgba(0, 226, 235, 0) 15%,
+      rgba(0, 226, 235, 0.2) 35%,
+      rgba(165, 242, 243, 0.3) 50%,
+      rgba(0, 226, 235, 0.2) 65%,
+      rgba(0, 226, 235, 0) 85%
+    );
+  }
+  .ink-swirl-glow {
+    filter: hue-rotate(180deg) saturate(1.5) !important;
+    opacity: 0.55 !important;
+  }
+}
+
+/* TIER 3: Epic - Crimson Fire */
+.effect-tier-3 {
+  .holo-card {
+    box-shadow: 0 0 35px rgba(255, 69, 0, 0.65), inset 0 0 20px rgba(255, 0, 127, 0.35);
+    border: 1px solid rgba(255, 69, 0, 0.4);
+    animation: pulse-glow-epic 2.5s infinite ease-in-out;
+  }
+  .holo-sheen {
+    background: linear-gradient(
+      115deg,
+      rgba(255, 69, 0, 0) 10%,
+      rgba(255, 69, 0, 0.3) 35%,
+      rgba(255, 0, 127, 0.35) 50%,
+      rgba(255, 69, 0, 0.3) 65%,
+      rgba(255, 69, 0, 0) 90%
+    );
+  }
+  .ink-swirl-glow {
+    filter: hue-rotate(330deg) saturate(2) !important;
+    opacity: 0.7 !important;
+  }
+}
+
+/* TIER 4: Legendary - Gold Star */
+.effect-tier-4 {
+  .holo-card {
+    box-shadow: 0 0 45px rgba(255, 215, 0, 0.8), inset 0 0 25px rgba(255, 215, 0, 0.4);
+    border: 1px solid rgba(255, 215, 0, 0.5);
+    animation: pulse-glow-legendary 3s infinite ease-in-out;
+  }
+  .holo-sheen {
+    background: linear-gradient(
+      115deg,
+      rgba(255, 215, 0, 0) 10%,
+      rgba(255, 255, 255, 0.3) 30%,
+      rgba(255, 215, 0, 0.45) 50%,
+      rgba(255, 255, 255, 0.3) 70%,
+      rgba(255, 215, 0, 0) 90%
+    );
+  }
+  .ink-swirl-glow {
+    filter: sepia(100%) saturate(3.5) hue-rotate(10deg) !important;
+    opacity: 0.85 !important;
+  }
+}
+
+/* TIER 5: Mythic - Celestial Nebula */
+.effect-tier-5 {
+  .holo-card {
+    box-shadow: 0 0 60px rgba(178, 53, 216, 0.85), inset 0 0 30px rgba(255, 0, 127, 0.5);
+    border: 1.5px solid rgba(178, 53, 216, 0.6);
+    animation: pulse-glow-mythic 1.8s infinite ease-in-out, chromatic-glitch-border 4s infinite;
+  }
+  .holo-sheen {
+    background: linear-gradient(
+      115deg,
+      rgba(178, 53, 216, 0) 10%,
+      rgba(0, 255, 255, 0.35) 30%,
+      rgba(255, 0, 127, 0.4) 50%,
+      rgba(178, 53, 216, 0.35) 70%,
+      rgba(0, 255, 255, 0) 90%
+    );
+  }
+  .ink-swirl-glow {
+    filter: hue-rotate(275deg) saturate(2.8) contrast(1.25) !important;
+    opacity: 0.95 !important;
+  }
+}
+
+/* Animation Keyframes */
+@keyframes pulse-glow-epic {
+  0%, 100% {
+    box-shadow: 0 0 35px rgba(255, 69, 0, 0.65), inset 0 0 20px rgba(255, 0, 127, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 50px rgba(255, 69, 0, 0.85), inset 0 0 25px rgba(255, 0, 127, 0.5);
+  }
+}
+
+@keyframes pulse-glow-legendary {
+  0%, 100% {
+    box-shadow: 0 0 45px rgba(255, 215, 0, 0.8), inset 0 0 25px rgba(255, 215, 0, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 65px rgba(255, 215, 0, 0.95), inset 0 0 35px rgba(255, 215, 0, 0.6);
+  }
+}
+
+@keyframes pulse-glow-mythic {
+  0%, 100% {
+    box-shadow: 0 0 55px rgba(178, 53, 216, 0.8), inset 0 0 25px rgba(255, 0, 127, 0.45);
+    transform: rotateX(var(--rotateX)) rotateY(var(--rotateY)) scale(1);
+  }
+  50% {
+    box-shadow: 0 0 80px rgba(255, 0, 127, 0.95), inset 0 0 35px rgba(178, 53, 216, 0.6);
+    transform: rotateX(var(--rotateX)) rotateY(var(--rotateY)) scale(1.02);
+  }
+}
+
+@keyframes chromatic-glitch-border {
+  0%, 100% {
+    border-color: rgba(178, 53, 216, 0.6);
+  }
+  33% {
+    border-color: rgba(255, 0, 127, 0.7);
+  }
+  66% {
+    border-color: rgba(0, 255, 255, 0.7);
+  }
+}
+
+/* --- DYNAMIC ANIMATION TIMINGS & OVERRIDES BY TIER --- */
+
+/* TIER 1: Common (Instant/Rapid Reveal) */
+.effect-tier-1 {
+  .animate-vs-intro {
+    animation-delay: 150ms !important;
+    animation-duration: 200ms !important;
+  }
+  .animate-title-intro {
+    animation-delay: 200ms !important;
+    animation-duration: 250ms !important;
+  }
+  .animate-intro-spin {
+    animation-delay: 200ms !important;
+    animation-duration: 300ms !important;
+  }
+  .animate-char-intro {
+    animation-delay: 300ms !important;
+    animation-duration: 200ms !important;
+  }
+  .animate-name-intro {
+    animation-delay: 350ms !important;
+    animation-duration: 200ms !important;
+  }
+  .animate-btn-intro {
+    animation-delay: 500ms !important;
+    animation-duration: 200ms !important;
+  }
+  .animate-cta-intro {
+    animation-delay: 600ms !important;
+    animation-duration: 200ms !important;
+  }
+  .animate-flash-impact {
+    animation-duration: 200ms !important;
+  }
+}
+
+/* TIER 2: Rare (Quick Reveal) */
+.effect-tier-2 {
+  .animate-vs-intro {
+    animation-delay: 200ms !important;
+    animation-duration: 300ms !important;
+  }
+  .animate-title-intro {
+    animation-delay: 400ms !important;
+    animation-duration: 300ms !important;
+  }
+  .animate-intro-spin {
+    animation-delay: 350ms !important;
+    animation-duration: 350ms !important;
+  }
+  .animate-char-intro {
+    animation-delay: 550ms !important;
+    animation-duration: 250ms !important;
+  }
+  .animate-name-intro {
+    animation-delay: 650ms !important;
+    animation-duration: 250ms !important;
+  }
+  .animate-btn-intro {
+    animation-delay: 850ms !important;
+    animation-duration: 250ms !important;
+  }
+  .animate-cta-intro {
+    animation-delay: 950ms !important;
+    animation-duration: 250ms !important;
+  }
+}
+
+/* TIER 3: Epic (Standard delays, no overrides needed) */
+
+/* TIER 4: Legendary (Majestic & Dramatic Build-up) */
+.effect-tier-4 {
+  .animate-vs-intro {
+    animation-delay: 300ms !important;
+    animation-duration: 500ms !important;
+  }
+  .animate-title-intro {
+    animation-delay: 700ms !important;
+    animation-duration: 600ms !important;
+  }
+  .animate-intro-spin {
+    animation-delay: 950ms !important;
+    animation-duration: 600ms !important;
+  }
+  .animate-char-intro {
+    animation-delay: 1300ms !important;
+    animation-duration: 450ms !important;
+  }
+  .animate-name-intro {
+    animation-delay: 1000ms !important;
+    animation-duration: 500ms !important;
+  }
+  .animate-btn-intro {
+    animation-delay: 2000ms !important;
+    animation-duration: 400ms !important;
+  }
+  .animate-cta-intro {
+    animation-delay: 2200ms !important;
+    animation-duration: 400ms !important;
+  }
+}
+
+/* TIER 5: Mythic (Cinematic Cosmic Vortex Reveal) */
+.effect-tier-5 {
+  .animate-vs-intro {
+    animation-delay: 400ms !important;
+    animation-duration: 650ms !important;
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1) !important;
+  }
+  .animate-title-intro {
+    animation-delay: 850ms !important;
+    animation-duration: 750ms !important;
+  }
+  .animate-intro-spin {
+    animation-delay: 1200ms !important;
+    animation-duration: 900ms !important;
+  }
+  .animate-char-intro {
+    animation-delay: 1800ms !important;
+    animation-duration: 650ms !important;
+  }
+  .animate-name-intro {
+    animation-delay: 1400ms !important;
+    animation-duration: 650ms !important;
+  }
+  .animate-btn-intro {
+    animation-delay: 2500ms !important;
+    animation-duration: 500ms !important;
+  }
+  .animate-cta-intro {
+    animation-delay: 2700ms !important;
+    animation-duration: 500ms !important;
+  }
+  /* Subtle cosmic screen shake during mythic reveal */
+  .holo-spin-wrapper {
+    animation: cardIrisWipe 900ms cubic-bezier(0.2, 0.8, 0.3, 1) 1200ms forwards, mythic-shake 0.5s ease-in-out 1800ms;
+  }
+}
+
+@keyframes mythic-shake {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  20% { transform: scale(1.05) translate(-4px, 2px) rotate(-1deg); }
+  40% { transform: scale(1.05) translate(4px, -2px) rotate(1deg); }
+  60% { transform: scale(1.03) translate(-2px, -2px) rotate(-0.5deg); }
+  80% { transform: scale(1.01) translate(2px, 2px) rotate(0.5deg); }
+}
+
+/* --- TIER 5 MYTHIC SPECIAL EFFECTS --- */
+.effect-tier-5 .animate-flash-impact {
+  background: radial-gradient(circle, rgba(178, 53, 216, 0.8) 0%, rgba(255, 0, 127, 0.4) 100%) !important;
+  animation: flashImpact 700ms ease-out 100ms forwards !important;
+}
+
+.mythic-light-rays {
+  display: none;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(178, 53, 216, 0.12) 0deg 15deg,
+    transparent 15deg 30deg
+  );
+  border-radius: 50%;
+  opacity: 0.85;
+  mix-blend-mode: color-dodge;
+  position: absolute;
+  width: 250vw;
+  height: 250vh;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) translate3d(0, 0, -10px);
+  will-change: transform;
+  backface-visibility: hidden;
+  animation: mythic-rays-spin 20s linear infinite;
+}
+
+.effect-tier-5 .mythic-light-rays {
+  display: block;
+}
+
+@keyframes mythic-rays-spin {
+  0% { transform: translate(-50%, -50%) rotate(0deg) translate3d(0, 0, -10px); }
+  100% { transform: translate(-50%, -50%) rotate(360deg) translate3d(0, 0, -10px); }
+}
+
+.effect-tier-5 .animate-name-intro {
+  background: rgba(10, 5, 20, 0.85) !important;
+  border: 1px solid rgba(178, 53, 216, 0.5) !important;
+  box-shadow: 0 0 20px rgba(178, 53, 216, 0.6) !important;
+  backdrop-filter: blur(8px);
+}
+
+.effect-tier-5 .animate-name-intro p {
+  color: #ffffff !important;
+  text-shadow: 2px 0 0 rgba(255, 0, 127, 0.6), -2px 0 0 rgba(0, 255, 255, 0.6) !important;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
 </style>
 
-<style>
-.shooting-star-fx {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100px;
-  height: 2px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, var(--star-color) 70%, #ffffff 100%);
-  transform-origin: right center;
-  pointer-events: none;
-  z-index: 9999;
-  will-change: transform, opacity;
-}
-.shooting-star-fx::after {
-  content: '✦';
-  position: absolute;
-  right: -6px;
-  top: -8px;
-  color: #fff;
-  font-size: 14px;
-  text-shadow: 0 0 3px var(--star-color);
-}
-</style>

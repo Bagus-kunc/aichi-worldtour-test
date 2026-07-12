@@ -65,7 +65,7 @@
 
           <div class="holo-card bg-[url('~/assets/images/circle.png')] bg-no-repeat bg-center bg-contain w-full h-full flex items-center justify-center relative z-[2]">
             <!-- Holographic Sheen Reflection -->
-            <div class="pointer-events-none holo-sheen"></div>
+            <!-- <div class="pointer-events-none holo-sheen"></div> -->
 
             <!-- 3D stacked character: 3 layers inside preserve-3d space -->
             <div v-if="pointImageUrl" class="char-3d-wrap" :class="isImageLoaded ? 'animate-char-intro' : ''">
@@ -81,15 +81,15 @@
             <div class="pointer-events-none holo-glare"></div>
 
             <!-- Fizzy spots: continuous ambient stars -->
-            <div 
+            <!-- <div 
               ref="fizzyContainer" 
               class="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-[-1] fizzy-container-vortex" 
               :class="isImageLoaded ? 'animate-stars-spin' : ''"
-            ></div>
+            ></div> -->
 
             <!-- Interactive Overlay to capture hold events reliably, bypassing WebKit 3D pointer issues -->
             <div 
-              class="absolute inset-0 z-30 cursor-pointer pointer-events-auto bg-transparent rounded-full"
+              class="absolute inset-0 z-30 bg-transparent rounded-full cursor-pointer pointer-events-auto"
               style="transform: translateZ(50px);"
               @mousedown.stop="startHolding"
               @mouseup.stop="stopHolding"
@@ -274,7 +274,7 @@ const handleButton = async () => {
 
 // === Holographic card with spring physics & elastic swing ===
 const effect = computed(() => {
-  return true
+  return false
 })
 
 const holoCardRef = ref(null)
@@ -675,71 +675,11 @@ const handleKeydown = (event) => {
   }
 }
 
-const createShootingStar = (e) => {
-  if (!import.meta.client) return
-  const clickX = e.clientX
-  const clickY = e.clientY
-
-  const colors = [
-    { main: '#FFE875', glow: '#FFB400' }, // Gold
-    { main: '#E391FF', glow: '#BA00FF' }, // Purple
-    { main: '#ffffff', glow: '#DCF0FF' }  // White
-  ]
-  const selected = colors[Math.floor(Math.random() * colors.length)]
-
-  const star = document.createElement('div')
-  star.className = 'shooting-star-fx'
-  star.style.setProperty('--star-color', selected.main)
-  star.style.setProperty('--star-glow', selected.glow)
-  document.body.appendChild(star)
-
-  const startX = clickX + 150 + window.scrollX
-  const startY = clickY - 100 + window.scrollY
-  const endX = clickX - 150 + window.scrollX
-  const endY = clickY + 100 + window.scrollY
-
-  gsap.set(star, {
-    x: startX,
-    y: startY,
-    rotation: 146.3,
-    opacity: 0,
-    scaleX: 0.1,
-    force3D: true,
-  })
-
-  gsap.to(star, {
-    x: endX,
-    y: endY,
-    opacity: 1,
-    scaleX: 1,
-    duration: 0.4,
-    ease: 'power2.out',
-    force3D: true,
-  })
-
-  gsap.to(star, {
-    opacity: 0,
-    scaleX: 0.1,
-    delay: 0.25,
-    duration: 0.2,
-    ease: 'power2.in',
-    force3D: true,
-    onComplete: () => {
-      star.remove()
-    }
-  })
-}
-
-const handleGlobalClick = (e) => {
-  createShootingStar(e)
-}
-
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
   if (effect.value) {
     window.addEventListener('deviceorientation', handleDeviceOrientation)
   }
-  window.addEventListener('click', handleGlobalClick)
 })
 
 onBeforeUnmount(() => {
@@ -747,7 +687,6 @@ onBeforeUnmount(() => {
   if (effect.value) {
     window.removeEventListener('deviceorientation', handleDeviceOrientation)
   }
-  window.removeEventListener('click', handleGlobalClick)
   isCalibrated = false
   if (loopRafId) cancelAnimationFrame(loopRafId)
   if (burstTimeoutId) clearTimeout(burstTimeoutId)
@@ -914,8 +853,9 @@ onMounted(() => {
   position: absolute;
   top: 5%;
   left: 50%;
+  transform: translateX(-50%) !important;
   z-index: 20;
-  opacity: 0;
+  opacity: 1;
 }
 
 .btn-wrap {
@@ -1186,28 +1126,38 @@ img {
   transform: translateZ(-35px) scale(1) rotate(0deg);
   transform-style: preserve-3d;
 }
+
+/* --- REMOVE ALL ANIMATIONS AND MAKE STATIC --- */
+.animate-vs-intro,
+.animate-vs-float,
+.animate-cta-intro,
+.animate-sparkling,
+::v-deep(.animate-sparkle) {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+::v-deep(.animate-cta-intro svg) {
+  animation: none !important;
+  transform: rotate(180deg) !important;
+  transition: none !important;
+}
+
+::v-deep(.animate-sparkle),
+.animate-sparkling {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+.ko-logo-wrap,
+.btn-wrap {
+  opacity: 1 !important;
+}
+
+.ko-logo-wrap.animate-vs-intro {
+  transform: translateX(-50%) !important;
+}
 </style>
 
-<style>
-.shooting-star-fx {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100px;
-  height: 2px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, var(--star-color) 70%, #ffffff 100%);
-  transform-origin: right center;
-  pointer-events: none;
-  z-index: 9999;
-  will-change: transform, opacity;
-}
-.shooting-star-fx::after {
-  content: '✦';
-  position: absolute;
-  right: -6px;
-  top: -8px;
-  color: #fff;
-  font-size: 14px;
-  text-shadow: 0 0 3px var(--star-color);
-}
-</style>

@@ -5,6 +5,7 @@ const props = defineProps([
   'headSrc',
   'hideCharacterInfo',
   'charTitleImage',
+  'typeEffect',
 ])
 const settings = useState('settings')
 const rarityImg = ref('')
@@ -74,6 +75,7 @@ onMounted(() => {
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     xmlns:xlink="http://www.w3.org/1999/xlink"
+    :class="`effect-tier-${props.typeEffect || 1}`"
   >
     <g>
       <path
@@ -129,6 +131,7 @@ onMounted(() => {
       width="610"
       height="590"
       href="~/assets/images/circle-blur.png"
+      class="circle-blur-bg"
     />
     <g filter="url(#filter0_b_19_69)" class="relative p-8">
       <image
@@ -156,6 +159,7 @@ onMounted(() => {
         :href="props.imageSrc"
         :x="charImage.x"
         :y="charImage.y"
+        class="character-img"
       />
       <svg
         v-if="
@@ -255,6 +259,7 @@ onMounted(() => {
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center center;
+  will-change: transform, opacity;
   animation: sparkle 0.7s infinite alternate;
 }
 
@@ -266,5 +271,80 @@ onMounted(() => {
   g[filter] {
     filter: none !important;
   }
+}
+
+/* --- DYNAMIC RARITY TIER EFFECTS (TIER 1 - 5) --- */
+
+/* Sparkle color overrides */
+.effect-tier-1 .animate-sparkle {
+  fill: #CD7F32;
+  filter: drop-shadow(0 0 3px #CD7F32);
+}
+.effect-tier-2 .animate-sparkle {
+  fill: #00E2EB;
+  filter: drop-shadow(0 0 4px #00E2EB);
+}
+.effect-tier-3 .animate-sparkle {
+  fill: #FF4500;
+  filter: drop-shadow(0 0 5px #FF4500);
+}
+.effect-tier-4 .animate-sparkle {
+  fill: #FFD700;
+  filter: drop-shadow(0 0 6px #FFD700);
+}
+.effect-tier-5 .animate-sparkle {
+  fill: #B235D8;
+  filter: drop-shadow(0 0 7px #B235D8) drop-shadow(0 0 12px #FF007F);
+}
+
+/* Background blur filters */
+.effect-tier-1 .circle-blur-bg {
+  filter: grayscale(100%) brightness(0.6) sepia(50%) !important;
+  opacity: 0.25;
+}
+.effect-tier-2 .circle-blur-bg {
+  filter: hue-rotate(180deg) saturate(1.5) !important;
+  opacity: 0.55;
+}
+.effect-tier-3 .circle-blur-bg {
+  filter: hue-rotate(330deg) saturate(2) !important;
+  opacity: 0.7;
+}
+.effect-tier-4 .circle-blur-bg {
+  filter: sepia(100%) saturate(3.5) hue-rotate(10deg) !important;
+  opacity: 0.85;
+}
+.effect-tier-5 .circle-blur-bg {
+  filter: hue-rotate(275deg) saturate(2.8) contrast(1.25) !important;
+  opacity: 0.95;
+}
+
+/* Character image glowing filters */
+.effect-tier-1 .character-img {
+  filter: drop-shadow(0 0 5px rgba(205, 127, 50, 0.3));
+}
+.effect-tier-2 .character-img {
+  filter: drop-shadow(0 0 10px rgba(0, 226, 235, 0.5));
+}
+.effect-tier-3 .character-img {
+  filter: drop-shadow(0 0 12px rgba(255, 69, 0, 0.7));
+}
+.effect-tier-4 .character-img {
+  filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.8));
+}
+.effect-tier-5 .character-img {
+  filter: drop-shadow(0 0 18px rgba(178, 53, 216, 0.9));
+}
+
+.effect-tier-5 .circle-blur-bg {
+  animation: mythic-bg-spin 8s linear infinite !important;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+@keyframes mythic-bg-spin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.1); }
+  100% { transform: rotate(360deg) scale(1); }
 }
 </style>

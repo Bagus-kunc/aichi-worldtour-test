@@ -99,6 +99,14 @@ const useGachaStore = defineStore('useGachaStore', () => {
     } else {
       popupButton.value = t('formHere')
     }
+
+    // Preload result assets to avoid blank white screens on transitions
+    if (import.meta.client) {
+      if (storage.character_image) fetchAndCacheImage(storage.character_image)
+      if (storage.point_image) fetchAndCacheImage(storage.point_image)
+      if (storage.popup_image) fetchAndCacheImage(storage.popup_image)
+      if (storage.character_rarity) fetchAndCacheImage(storage.character_rarity)
+    }
   }
 
   const loadGachaData = async (slugRaw: string, isExternal: boolean, queryParams?: any) => {

@@ -85,6 +85,7 @@
 
   <AutoplayVideo
     v-show="playVideo"
+    class="grow"
     :trigger-play="playVideo"
     :src="gacha?.spin_gacha_1_screen?.gacha_1_video"
     :is-external-gacha="gachaType == 'external'"
@@ -389,7 +390,12 @@
     </template>
   </Dialog>
 
-  <div class="overlay" v-if="isRequestingLocation" />
+  <div class="overlay" v-if="isRequestingLocation">
+    <div class="flex flex-col items-center gap-4">
+      <div class="w-12 h-12 border-4 border-white/30 border-t-white rounded-full animate-spin"></div>
+      <p class="text-white text-sm">{{ $t('loading') || 'Loading...' }}</p>
+    </div>
+  </div>
 </template>
 
 <script setup>
@@ -926,7 +932,20 @@ onMounted(() => {
 })
 </script>
 
-<style>
+<style scoped>
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.6);
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
 :global(body.modal-open #__nuxt) {
   pointer-events: none;
 }
