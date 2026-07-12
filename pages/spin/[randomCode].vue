@@ -934,11 +934,9 @@ onMounted(() => {
     isInstagram.value = /Instagram/i.test(navigator.userAgent || '')
 
     // Preload effect image so it is already cached when user navigates to character page
-    // Read from API (internal or external gacha) with fallback to local default asset
+    // Priority: location API (useState) → global settings → local default asset
     const effectImgSrc =
-      settings.value?.gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.effect_image ||
-      settings.value?.external_gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.effect_image ||
-      effectImg
+      useState('effect_img').value || effectImg
     const preloadImg = new Image()
     preloadImg.src = effectImgSrc
   }
