@@ -399,6 +399,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import moment from 'moment'
 import close from '~/assets/images/close.svg'
+import effectImg from '~/assets/images/effect.png'
 
 const router = useRouter()
 const route = useRoute()
@@ -525,6 +526,22 @@ definePageMeta({
       if (data.spin_type === 4 || data.spin_type === 5) {
         const spinInterval = useState('spin_interval', () => 0)
         spinInterval.value = data.spin_interval
+      }
+
+      const showRewardAnimation = useState('show_reward_animation', () => 0)
+      showRewardAnimation.value = data.show_reward_animation
+
+      const effectSaturation = useState('effect_saturation', () => 1)
+      effectSaturation.value = data.effect_saturation || 1
+
+      const effectImg = useState('effect_img', () => '')
+      effectImg.value = data.effect_img || ''
+
+      // Also persist to sessionStorage so character page can recover on refresh
+      if (import.meta.client) {
+        sessionStorage.setItem('SHOW_REWARD_ANIMATION', String(data.show_reward_animation ?? 0))
+        sessionStorage.setItem('EFFECT_IMG', data.effect_img || '')
+        sessionStorage.setItem('EFFECT_SATURATION', String(data.effect_saturation || 1))
       }
     }
 
@@ -915,6 +932,15 @@ onMounted(() => {
 
   if (import.meta.client) {
     isInstagram.value = /Instagram/i.test(navigator.userAgent || '')
+
+    // Preload effect image so it is already cached when user navigates to character page
+    // Read from API (internal or external gacha) with fallback to local default asset
+    const effectImgSrc =
+      settings.value?.gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.effect_image ||
+      settings.value?.external_gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.effect_image ||
+      effectImg
+    const preloadImg = new Image()
+    preloadImg.src = effectImgSrc
   }
 })
 </script>

@@ -86,6 +86,18 @@
       decoding="async"
       fetchpriority="high"
     />
+
+    <!-- Static background effect on top of background, behind character -->
+    <img
+      v-if="showRewardAnimation === 1"
+      ref="effectImgRef"
+      :src="effectImg"
+      alt="gacha effect"
+      class="absolute z-10 object-cover w-full h-full transition-opacity duration-500 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none left-1/2 top-1/2"
+      :class="effectImageReady ? 'animate-shimmer' : 'opacity-0'"
+      :style="{ filter: 'saturate(' + effectSaturation + ')' }"
+    />
+
     <div class="absolute inset-0 z-20 flex justify-center">
       <div v-if="worldTour" class="relative top-1/2 -translate-y-[50%] bg-[url('~/assets/images/circle.png')] bg-no-repeat bg-center bg-contain w-[75vw] h-[75vw] max-w-[350px] max-h-[350px] flex items-center justify-center">
         <img v-if="characterImageUrl" :src="characterImageUrl" alt="character" class="w-[70%] h-[70%] object-contain" />
@@ -281,6 +293,7 @@ import plusIcon from '~/assets/icons/plus.png'
 import minusIcon from '~/assets/icons/minus.png'
 import StarRating from '~/components/StarRating.vue'
 import moment from 'moment'
+import defaultEffectImg from '~/assets/images/effect.png'
 
 definePageMeta({
   middleware: 'valid-password',
@@ -320,6 +333,13 @@ const modalLogin = ref(false)
 const isNotAllowed = ref(false)
 const isVisible = ref(false)
 const isHiding = ref(false)
+
+// Refs resolved in onMounted: useState → sessionStorage → local default
+const showRewardAnimation = ref(0)
+const effectImg = ref(defaultEffectImg)
+const effectSaturation = ref(1.8)
+const effectImgRef = ref(null)
+const effectImageReady = ref(false)
 
 const USER = useCookie('USER')
 const TOKEN = useCookie('TOKEN')
@@ -455,6 +475,41 @@ const handleKeydown = (event) => {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
+
+  if (!import.meta.client) return
+
+  // Resolve effect settings with priority:
+  //   1. useState (set by spin page middleware on normal navigation flow)
+  //   2. sessionStorage (persisted for refresh on character page)
+  //   3. local default asset / 1.8 saturation
+  const imgFromState = useState('effect_img').value
+  const satFromState = useState('effect_saturation').value
+  const showAnimFromState = useState('show_reward_animation').value
+
+  showRewardAnimation.value =
+    showAnimFromState ?? Number(sessionStorage.getItem('SHOW_REWARD_ANIMATION') || '0')
+
+  effectImg.value =
+    imgFromState ||
+    sessionStorage.getItem('EFFECT_IMG') ||
+    defaultEffectImg
+
+  // API sends percentage (e.g. 180 = 180%), convert to CSS multiplier (÷ 100)
+  // CSS saturate(1) = normal, saturate(1.8) = 180% vibrant
+  const satVal = satFromState || Number(sessionStorage.getItem('EFFECT_SATURATION'))
+  if (satVal) effectSaturation.value = satVal / 100
+
+  // Decode after src is resolved in next tick to avoid "patah-patah" glitch
+  nextTick(() => {
+    if (effectImgRef.value) {
+      effectImgRef.value
+        .decode()
+        .catch(() => {})
+        .finally(() => {
+          effectImageReady.value = true
+        })
+    }
+  })
 })
 
 onBeforeUnmount(() => {
@@ -537,6 +592,18 @@ onMounted(async () => {
   animation: sparkle 1s infinite cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+@keyframes shimmerEffect {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-shimmer {
+  animation: shimmerEffect 2.5s ease-in-out infinite;
+}
 .bg-rainbow {
   background: transparent
     linear-gradient(
