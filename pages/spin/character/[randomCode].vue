@@ -433,13 +433,7 @@ const introduceBgColor = computed(() => {
 
 const { setSourceFrom } = useRegister()
 
-const showRewardAnimation = useState('show_reward_animation', () => {
-  if (import.meta.client) {
-    const persisted = sessionStorage.getItem('SHOW_REWARD_ANIMATION')
-    return persisted ? Number(persisted) : 0
-  }
-  return 0
-})
+const showRewardAnimation = useState('show_reward_animation', () => 0)
 
 const effect = computed(() => {
   return showRewardAnimation.value === 1 || showRewardAnimation.value === true || String(showRewardAnimation.value) === '1'
@@ -1099,6 +1093,10 @@ const handleKeydown = (event) => {
 }
 
 onMounted(() => {
+  const persisted = sessionStorage.getItem('SHOW_REWARD_ANIMATION')
+  if (persisted !== null) {
+    showRewardAnimation.value = Number(persisted)
+  }
   window.addEventListener('keydown', handleKeydown)
   window.addEventListener('deviceorientation', handleDeviceOrientation)
 })
