@@ -31,6 +31,7 @@
         :class="{ 'justify-start': titleImagePosition === 'left', 'justify-center': titleImagePosition === 'center', 'justify-end': titleImagePosition === 'right' }"
       >
         <img
+          v-if="eventTitle"
           :src="eventTitle"
           alt="event-title"
           class="object-contain w-[75%] h-auto"
@@ -40,6 +41,7 @@
         class="relative flex flex-col items-center justify-start w-full mb-4 grow mt-[5%]"
       >
         <img
+          v-if="settings?.global?.gacha_machine_image"
           :src="settings?.global?.gacha_machine_image"
           alt="gacha2"
           class="object-contain w-[75%] h-auto"
