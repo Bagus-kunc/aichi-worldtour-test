@@ -392,8 +392,8 @@
 
   <div class="overlay" v-if="isRequestingLocation">
     <div class="flex flex-col items-center gap-4">
-      <div class="w-12 h-12 border-4 border-white/30 border-t-white rounded-full animate-spin"></div>
-      <p class="text-white text-sm">{{ $t('loading') || 'Loading...' }}</p>
+      <div class="w-12 h-12 border-4 rounded-full border-white/30 border-t-white animate-spin"></div>
+      <p class="text-sm text-white">{{ $t('loading') || 'Loading...' }}</p>
     </div>
   </div>
 </template>
@@ -530,6 +530,14 @@ definePageMeta({
       if (data.spin_type === 4 || data.spin_type === 5) {
         const spinInterval = useState('spin_interval', () => 0)
         spinInterval.value = data.spin_interval
+      }
+
+      const showRewardAnimation = useState('show_reward_animation', () => 0)
+      showRewardAnimation.value = data.show_reward_animation
+
+      // Persist to sessionStorage so character page can recover values on refresh
+      if (import.meta.client) {
+        sessionStorage.setItem('SHOW_REWARD_ANIMATION', String(data.show_reward_animation ?? 0))
       }
     }
 

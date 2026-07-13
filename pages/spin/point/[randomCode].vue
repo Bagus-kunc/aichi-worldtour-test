@@ -130,7 +130,10 @@
     <div 
       v-if="worldTour"
       class="btn-wrap" 
-      :class="isImageLoaded ? 'animate-cta-intro' : ''"
+      :class="[
+        isImageLoaded ? 'animate-cta-intro' : '',
+        effect ? 'animate-arrow-nudge' : ''
+      ]"
       @click.stop
     >
       <SolidButton
@@ -273,8 +276,16 @@ const handleButton = async () => {
 }
 
 // === Holographic card with spring physics & elastic swing ===
+const showRewardAnimation = useState('show_reward_animation', () => {
+  if (import.meta.client) {
+    const persisted = sessionStorage.getItem('SHOW_REWARD_ANIMATION')
+    return persisted ? Number(persisted) : 0
+  }
+  return 0
+})
+
 const effect = computed(() => {
-  return false
+  return showRewardAnimation.value === 1 || showRewardAnimation.value === true || String(showRewardAnimation.value) === '1'
 })
 
 const holoCardRef = ref(null)
@@ -983,7 +994,7 @@ onMounted(() => {
 }
 
 /* CTA Arrow Nudge Idle Animation (Nudges X right-left continuously) */
-::v-deep(.animate-cta-intro svg) {
+::v-deep(.animate-arrow-nudge svg) {
   animation: arrowNudge 1.2s ease-in-out infinite 2200ms;
 }
 
@@ -1092,7 +1103,7 @@ onMounted(() => {
   clip-path: none !important;
 }
 .animation-skipped .animate-vs-float { animation-delay: 0s !important; }
-.animation-skipped ::v-deep(.animate-cta-intro svg) { animation-delay: 0s !important; }
+.animation-skipped ::v-deep(.animate-arrow-nudge svg) { animation-delay: 0s !important; }
 
 /* --- PREFERS REDUCED MOTION --- */
 @media (prefers-reduced-motion: reduce) {
@@ -1108,7 +1119,7 @@ onMounted(() => {
     clip-path: none !important;
   }
   .animate-vs-float,
-  ::v-deep(.animate-cta-intro svg) {
+  ::v-deep(.animate-arrow-nudge svg) {
     animation: none !important;
   }
 }
@@ -1139,7 +1150,7 @@ img {
   transition: none !important;
 }
 
-::v-deep(.animate-cta-intro svg) {
+::v-deep(.animate-arrow-nudge svg) {
   animation: none !important;
   transform: rotate(180deg) !important;
   transition: none !important;

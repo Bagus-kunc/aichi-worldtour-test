@@ -17,10 +17,7 @@
       class="absolute inset-0 bg-white pointer-events-none z-[100]" 
       :class="isImageLoaded ? 'animate-flash-impact' : 'opacity-0'"
     ></div>
-
-    <!-- Radial Particle Burst Container (triggered at 1350ms on top of circle) -->
-    <!-- <div ref="burstContainer" class="absolute inset-0 z-30 overflow-visible pointer-events-none"></div> -->
-    <!-- Introduce Button Wrapper: handles the smooth intro slide (z-30 to stay on top and clickable) -->
+    
     <div 
       v-if="!hideCharacterInfo" 
       class="!absolute bottom-[12%] z-30"
@@ -29,9 +26,9 @@
     >
       <Button
         @click.stop="handleBtnIntroduce"
-        :class="[!introduceBgColor ? 'bg-rainbow' : '']"
+        :class="[!introduceBgColor ? 'bg-rainbow' : '', effect ? 'animate-btn-float premium-glow-btn' : '']"
         :style="{ background: introduceBgColor || undefined }"
-        class="premium-glow-btn text-white font-bold flex justify-center items-center rounded-full px-10 py-3 h-[14.222vw] w-auto min-w-[170px] max-h-[65px] text-[3vw] sm:text-[16px] overflow-hidden whitespace-nowrap animate-btn-float"
+        class="text-white font-bold flex justify-center items-center rounded-full px-10 py-3 h-[14.222vw] w-auto min-w-[170px] max-h-[65px] text-[3vw] sm:text-[16px] overflow-hidden whitespace-nowrap"
       >
         <!-- Text wrapper: stays centered -->
         <span class="text-center pointer-events-none">
@@ -89,7 +86,8 @@
       <img
         src="/assets/images/vs.png"
         alt="VS Logo Wrapper"
-        class="w-[55vw] max-w-[260px] h-auto object-contain animate-vs-float"
+        class="w-[55vw] max-w-[260px] h-auto object-contain"
+        :class="effect ? 'animate-vs-float' : ''"
         loading="eager"
         decoding="async"
         fetchpriority="high"
@@ -101,7 +99,8 @@
       <img
         :src="gacha?.spin_gacha_2_screen?.after_gacha_2_screen?.get_character_title_image"
         alt="Challenger Title Image Wrapper"
-        class="w-[82vw] max-w-[370px] h-auto object-contain animate-title-float"
+        class="w-[82vw] max-w-[370px] h-auto object-contain"
+        :class="effect ? 'animate-title-float' : ''"
         loading="eager"
         decoding="async"
         fetchpriority="high"
@@ -144,17 +143,19 @@
         <div class="holo-spin-wrapper" :class="isImageLoaded ? 'animate-intro-spin' : ''">
           <!-- Ink swirl / background glow aura (Layer 3, z-[1] behind circle) -->
           <div 
-            class="absolute inset-0 bg-[url('~/assets/images/circle-blur.png')] bg-no-repeat bg-center bg-contain opacity-55 animate-swirl-rotate pointer-events-none z-[1] ink-swirl-glow"
+            class="absolute inset-0 bg-[url('~/assets/images/circle-blur.png')] bg-no-repeat bg-center bg-contain opacity-55 pointer-events-none z-[1]"
+            :class="effect ? 'animate-swirl-rotate ink-swirl-glow' : '' "
             style="transform: translateZ(-15px);"
           ></div>
 
           <!-- Mythic Celestial Light Rays (Only visible on Tier 5) -->
           <div 
-            class="mythic-light-rays absolute inset-0 pointer-events-none z-[1]"
+            class="absolute inset-0 pointer-events-none z-[1]"
+            :class="effect ? 'mythic-light-rays' : ''"
             style="transform: translateZ(-10px);"
           ></div>
 
-          <div class="holo-card bg-[url('~/assets/images/circle.png')] bg-no-repeat bg-center bg-contain w-full h-full flex items-center justify-center relative z-[2]">
+          <div class="bg-[url('~/assets/images/circle.png')] bg-no-repeat bg-center bg-contain w-full h-full flex items-center justify-center relative z-[2]" :class="effect ? 'holo-card' : ''">
             <!-- Holographic Sheen Reflection -->
             <div class="pointer-events-none holo-sheen"></div>
 
@@ -216,12 +217,13 @@
         style="opacity: 0;"
         :class="[
           isImageLoaded ? 'animate-name-intro' : '',
+          effect ? 'effect-enabled' : '',
           hideCharacterInfo
             ? 'sm:bottom-[15%] bottom-[14.5%]'
             : 'sm:bottom-[23%] bottom-[22%]'
         ]"
       >
-        <div class="animate-name-float">
+        <div :class="effect ? 'animate-name-float' : ''">
           <p class="text-[15px] max-w-[300px] text-center">{{ charName }}</p>
         </div>
       </div>
@@ -229,7 +231,10 @@
 
     <div 
       class="absolute bottom-0 z-30 w-full" 
-      :class="isImageLoaded ? 'animate-cta-intro' : ''"
+      :class="[
+        isImageLoaded ? 'animate-cta-intro' : '',
+        effect ? 'animate-arrow-nudge' : ''
+      ]"
       style="opacity: 0;"
       @click.stop
     >
@@ -428,8 +433,16 @@ const introduceBgColor = computed(() => {
 
 const { setSourceFrom } = useRegister()
 
+const showRewardAnimation = useState('show_reward_animation', () => {
+  if (import.meta.client) {
+    const persisted = sessionStorage.getItem('SHOW_REWARD_ANIMATION')
+    return persisted ? Number(persisted) : 0
+  }
+  return 0
+})
+
 const effect = computed(() => {
-  return true
+  return showRewardAnimation.value === 1 || showRewardAnimation.value === true || String(showRewardAnimation.value) === '1'
 })
 
 // Dynamic rarity animation tier: 1 (Common), 2 (Rare), 3 (Epic), 4 (Legendary), 5 (Mythic)
@@ -1597,7 +1610,7 @@ onMounted(async () => {
 }
 
 /* CTA Arrow Nudge Idle Animation (Nudges X right-left continuously) */
-::v-deep(.animate-cta-intro svg) {
+::v-deep(.animate-arrow-nudge svg) {
   animation: arrowNudge 1.2s ease-in-out infinite 2200ms;
 }
 
@@ -1712,7 +1725,7 @@ onMounted(async () => {
 .animation-skipped .animate-title-float { animation-delay: 0s !important; }
 .animation-skipped .animate-name-float { animation-delay: 0s !important; }
 .animation-skipped .animate-btn-float { animation-delay: 0s !important; }
-.animation-skipped ::v-deep(.animate-cta-intro svg) { animation-delay: 0s !important; }
+.animation-skipped ::v-deep(.animate-arrow-nudge svg) { animation-delay: 0s !important; }
 
 /* --- PREFERS REDUCED MOTION --- */
 @media (prefers-reduced-motion: reduce) {
@@ -1734,7 +1747,7 @@ onMounted(async () => {
   .animate-title-float,
   .animate-name-float,
   .animate-btn-float,
-  ::v-deep(.animate-cta-intro svg) {
+  ::v-deep(.animate-arrow-nudge svg) {
     animation: none !important;
   }
 }
@@ -2093,14 +2106,14 @@ img {
   100% { transform: translate(-50%, -50%) rotate(360deg) translate3d(0, 0, -10px); }
 }
 
-.effect-tier-5 .animate-name-intro {
+.effect-tier-5 .animate-name-intro.effect-enabled {
   background: rgba(10, 5, 20, 0.85) !important;
   border: 1px solid rgba(178, 53, 216, 0.5) !important;
   box-shadow: 0 0 20px rgba(178, 53, 216, 0.6) !important;
   backdrop-filter: blur(8px);
 }
 
-.effect-tier-5 .animate-name-intro p {
+.effect-tier-5 .animate-name-intro.effect-enabled p {
   color: #ffffff !important;
   text-shadow: 2px 0 0 rgba(255, 0, 127, 0.6), -2px 0 0 rgba(0, 255, 255, 0.6) !important;
   font-weight: bold;
