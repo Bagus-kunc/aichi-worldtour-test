@@ -78,7 +78,7 @@
     />
     
     <img
-      v-if="!worldTour"
+      v-if="!worldTour && showRewardAnimation"
       src="/images/sparkling.png"
       alt="sparkling"
       class="absolute z-10 object-cover w-full h-full transform -translate-x-1/2 -translate-y-1/2 left-1/2 top-1/2 animate-sparkling"
@@ -90,7 +90,8 @@
     <div class="absolute inset-0 z-20 flex justify-center">
       <div 
         v-if="worldTour" 
-        class="relative top-1/2 -translate-y-[50%] bg-[url('~/assets/images/circle.png')] bg-no-repeat bg-center bg-contain w-[75vw] h-[75vw] max-w-[350px] max-h-[350px] flex items-center justify-center cursor-pointer select-none"
+        class="relative top-1/2 -translate-y-[50%] bg-[url('~/assets/images/circle.png')] bg-no-repeat bg-center bg-contain w-[75vw] h-[75vw] max-w-[350px] max-h-[350px] flex items-center justify-center select-none"
+        :class="showRewardAnimation ? 'cursor-pointer' : 'cursor-default pointer-events-none'"
         :style="circleStyle"
         @mousemove="handleMouseMove"
         @mouseenter="handleMouseEnter"
@@ -116,12 +117,14 @@
         ></div>
 
         <!-- Glowing Gold Rays Backdrop (rotates slowly behind character) -->
-        <div v-if="['star', 'dust', 'stardust'].includes(effectType)" class="absolute inset-2 z-[5] pointer-events-none circle-mask opacity-60 animate-rays-rotate light-rays" :style="rayStyle"></div>
+        <div v-if="showRewardAnimation && ['star', 'dust', 'stardust'].includes(effectType)" class="absolute inset-2 z-[5] pointer-events-none circle-mask opacity-60 animate-rays-rotate light-rays" :style="rayStyle"></div>
+
+
 
         <img v-if="characterImageUrl" :src="characterImageUrl" alt="character" class="w-[70%] h-[70%] object-contain z-10 pointer-events-none" />
 
         <!-- Star Sparkles around character inside the circle -->
-        <ClientOnly v-if="['star', 'dust', 'stardust', 'aurora', 'sparks'].includes(effectType)">
+        <ClientOnly v-if="showRewardAnimation && ['star', 'dust', 'stardust', 'sparks', 'fireworks'].includes(effectType)">
           <!-- Shared SVG Gradient Definition -->
           <svg style="width:0; height:0; position:absolute;" aria-hidden="true" focusable="false">
             <defs>
@@ -142,123 +145,114 @@
             :style="star.outerStyle"
           >
             <!-- Background Radial Glow behind each star -->
-            <div class="absolute inset-[-40%] rounded-full filter blur-[2.5px] opacity-40 z-[-1]" :style="{ background: `radial-gradient(circle, ${activeColors.glow} 0%, rgba(0,0,0,0) 70%)` }"></div>
+            <div class="absolute inset-[-40%] rounded-full filter blur-[2.5px] opacity-40 z-[-1]" :style="{ background: `radial-gradient(circle, ${star.glow || activeColors.glow} 0%, rgba(0,0,0,0) 70%)` }"></div>
 
             <div :style="star.innerStyle" :class="star.animationClass">
               <!-- Focus Star: Large Composite Shapes -->
-              <template v-if="star.group === 'large'">
-                <!-- Shape 0: 8-Point Starburst with glowing white core or Bokeh Bubble -->
-                <template v-if="star.shapeIndex === 0">
+              <template v-if="['star', 'dust'].includes(star.type)">
+                <template v-if="star.group === 'large'">
+                  <!-- Shape 0: 8-Point Starburst with glowing white core or Bokeh Bubble -->
+                  <template v-if="star.shapeIndex === 0">
+                    <div
+                      v-if="star.type === 'dust'"
+                      class="w-full h-full rounded-full filter blur-[2px] opacity-80"
+                      :style="{ background: `radial-gradient(circle, rgba(255,255,255,1) 0%, ${star.glow || activeColors.glowHalf} 45%, rgba(0,0,0,0) 80%)` }"
+                    ></div>
+                    <svg
+                      v-else
+                      viewBox="0 0 100 100"
+                      class="w-full h-full gold-star-sparkle"
+                    >
+                      <path d="M50 0 L53 38 L85 15 L58 45 L100 50 L58 55 L85 85 L54 62 L50 100 L46 62 L15 85 L42 55 L0 50 L42 45 L15 15 L46 38 Z" fill="url(#goldGrad)" />
+                      <circle cx="50" cy="50" r="8" fill="#FFFFFF" filter="blur(0.8px)" />
+                    </svg>
+                  </template>
+
+                  <!-- Shape 1: Long-tailed 4-Point Sparkle with glowing white core or Bokeh Bubble -->
+                  <template v-else>
+                    <div
+                      v-if="star.type === 'dust'"
+                      class="w-full h-full rounded-full filter blur-[2px] opacity-80"
+                      :style="{ background: `radial-gradient(circle, rgba(255,255,255,1) 0%, ${activeColors.glowHalf} 45%, rgba(0,0,0,0) 80%)` }"
+                    ></div>
+                    <svg
+                      v-else
+                      viewBox="0 0 100 100"
+                      class="w-full h-full gold-star-sparkle"
+                    >
+                      <path d="M50 0C50 48.2 48.2 49.2 0 50C48.2 50.8 50 51.8 50 100C50 51.8 51.8 50.8 100 50C51.8 49.2 50 48.2 50 0Z" fill="url(#goldGrad)" />
+                      <circle cx="50" cy="50" r="6" fill="#FFFFFF" filter="blur(0.6px)" />
+                    </svg>
+                  </template>
+                </template>
+
+                <!-- Medium Area Star: Concave, Soft Bokeh, or 8-Point -->
+                <template v-else-if="star.group === 'medium'">
+                  <!-- Shape 0: Classic 4-Point Concave with white core -->
+                  <svg
+                    v-if="star.shapeIndex === 0"
+                    viewBox="0 0 100 100"
+                    class="w-full h-full gold-star-sparkle filter blur-[0.8px]"
+                  >
+                    <path d="M50 0C50 46 46 49.2 0 50C46 50.8 50 54 50 100C50 54 54 50.8 100 50C54 49.2 50 46 50 0Z" fill="url(#goldGrad)" />
+                    <circle cx="50" cy="50" r="5" fill="#FFFFFF" filter="blur(0.5px)" />
+                  </svg>
+
+                  <!-- Shape 1: Soft Bokeh Circle Bubble -->
                   <div
-                    v-if="star.type === 'dust'"
-                    class="w-full h-full rounded-full filter blur-[2px] opacity-80"
-                    :style="{ background: `radial-gradient(circle, rgba(255,255,255,1) 0%, ${activeColors.glowHalf} 45%, rgba(0,0,0,0) 80%)` }"
+                    v-else-if="star.shapeIndex === 1"
+                    class="w-full h-full rounded-full filter blur-[1.5px] opacity-75"
+                    :style="{ background: `radial-gradient(circle, rgba(255,255,255,0.95) 0%, ${activeColors.glowHalf} 40%, rgba(0,0,0,0) 80%)` }"
                   ></div>
+
+                  <!-- Shape 2: 8-Point Starburst with white core -->
                   <svg
                     v-else
                     viewBox="0 0 100 100"
-                    class="w-full h-full gold-star-sparkle"
+                    class="w-full h-full gold-star-sparkle filter blur-[0.8px]"
                   >
-                    <path d="M50 0 L53 38 L85 15 L58 45 L100 50 L58 55 L85 85 L54 62 L50 100 L46 62 L15 85 L42 55 L0 50 L42 45 L15 15 L46 38 Z" fill="url(#goldGrad)" />
-                    <circle cx="50" cy="50" r="8" fill="#FFFFFF" filter="blur(0.8px)" />
+                    <path d="M50 10 L53 40 L78 22 L56 46 L90 50 L56 54 L78 78 L53 60 L50 90 L47 60 L22 78 L44 54 L10 50 L44 46 L22 22 L47 40 Z" fill="url(#goldGrad)" />
+                    <circle cx="50" cy="50" r="5" fill="#FFFFFF" filter="blur(0.5px)" />
                   </svg>
                 </template>
 
-                <!-- Shape 1: Long-tailed 4-Point Sparkle with glowing white core or Bokeh Bubble -->
+                <!-- Tiny Dust Star: Simple Glint or Tiny Bokeh Bubble -->
                 <template v-else>
-                  <div
-                    v-if="star.type === 'dust'"
-                    class="w-full h-full rounded-full filter blur-[2px] opacity-80"
-                    :style="{ background: `radial-gradient(circle, rgba(255,255,255,1) 0%, ${activeColors.glowHalf} 45%, rgba(0,0,0,0) 80%)` }"
-                  ></div>
+                  <!-- Shape 0: Simple Small Glint with white core -->
                   <svg
-                    v-else
+                    v-if="star.shapeIndex === 0"
                     viewBox="0 0 100 100"
-                    class="w-full h-full gold-star-sparkle"
+                    class="w-full h-full gold-star-sparkle filter blur-[0.4px]"
                   >
-                    <path d="M50 0C50 45 47 48 0 50C47 52 50 55 50 100C50 55 53 52 100 50C53 48 50 45 50 0Z" fill="url(#goldGrad)" />
-                    <circle cx="50" cy="50" r="6" fill="#FFFFFF" filter="blur(0.6px)" />
+                    <path d="M50 18C50 46.5 46.5 49.2 10 50C46.5 50.8 50 53.5 50 82C50 53.5 53.5 50.8 90 50C53.5 49.2 50 46.5 50 18Z" fill="url(#goldGrad)" />
+                    <circle cx="50" cy="50" r="4" fill="#FFFFFF" filter="blur(0.4px)" />
                   </svg>
+
+                  <!-- Shape 1: Tiny Soft Bokeh Bubble -->
+                  <div
+                    v-else
+                    class="w-full h-full rounded-full filter blur-[0.8px] opacity-65"
+                    :style="{ background: `radial-gradient(circle, rgba(255,255,255,0.95) 0%, ${activeColors.glowHalf} 45%, rgba(0,0,0,0) 80%)` }"
+                  ></div>
                 </template>
               </template>
 
-              <!-- Medium Area Star: Concave, Soft Bokeh, or 8-Point -->
-              <template v-else-if="star.group === 'medium'">
-                <!-- Shape 0: Classic 4-Point Concave with white core -->
-                <svg
-                  v-if="star.shapeIndex === 0"
-                  viewBox="0 0 100 100"
-                  class="w-full h-full gold-star-sparkle filter blur-[0.8px]"
-                >
-                  <path d="M50 0C50 40 40 50 0 50C40 50 50 60 50 100C50 60 60 50 100 50C60 50 50 40 50 0Z" fill="url(#goldGrad)" />
-                  <circle cx="50" cy="50" r="5" fill="#FFFFFF" filter="blur(0.5px)" />
-                </svg>
-
-                <!-- Shape 1: Soft Bokeh Circle Bubble -->
-                <div
-                  v-else-if="star.shapeIndex === 1"
-                  class="w-full h-full rounded-full filter blur-[1.5px] opacity-75"
-                  :style="{ background: `radial-gradient(circle, rgba(255,255,255,0.95) 0%, ${activeColors.glowHalf} 40%, rgba(0,0,0,0) 80%)` }"
-                ></div>
-
-                <!-- Shape 2: 8-Point Starburst with white core -->
-                <svg
-                  v-else
-                  viewBox="0 0 100 100"
-                  class="w-full h-full gold-star-sparkle filter blur-[0.8px]"
-                >
-                  <path d="M50 10 L53 40 L78 22 L56 46 L90 50 L56 54 L78 78 L53 60 L50 90 L47 60 L22 78 L44 54 L10 50 L44 46 L22 22 L47 40 Z" fill="url(#goldGrad)" />
-                  <circle cx="50" cy="50" r="5" fill="#FFFFFF" filter="blur(0.5px)" />
-                </svg>
-              </template>
-
-              <!-- Tiny Dust Star: Simple Glint or Tiny Bokeh Bubble -->
-              <template v-else>
-                <!-- Shape 0: Simple Small Glint with white core -->
-                <svg
-                  v-if="star.shapeIndex === 0"
-                  viewBox="0 0 100 100"
-                  class="w-full h-full gold-star-sparkle filter blur-[0.4px]"
-                >
-                  <path d="M50 25C50 45 45 50 25 50C45 50 50 55 50 75C50 55 55 50 75 50C55 50 50 45 50 25Z" fill="url(#goldGrad)" />
-                  <circle cx="50" cy="50" r="4" fill="#FFFFFF" filter="blur(0.4px)" />
-                </svg>
-
-                <!-- Shape 1: Tiny Soft Bokeh Bubble -->
-                <div
-                  v-else
-                  class="w-full h-full rounded-full filter blur-[0.8px] opacity-65"
-                  :style="{ background: `radial-gradient(circle, rgba(255,255,255,0.95) 0%, ${activeColors.glowHalf} 45%, rgba(0,0,0,0) 80%)` }"
-                ></div>
-              </template>
-
-              <!-- Spark Particles (Thin Elongated Embers) -->
+              <!-- Spark Particles (Glowing organic embers) -->
               <template v-if="star.type === 'spark'">
-                <!-- Shape 0: Vertical needle spark -->
-                <svg
-                  v-if="star.shapeIndex === 0"
-                  viewBox="0 0 20 100"
-                  class="w-full h-full gold-star-sparkle filter blur-[0.3px]"
-                >
-                  <path d="M10 0 L13 40 L20 50 L13 60 L10 100 L7 60 L0 50 L7 40 Z" fill="url(#goldGrad)" />
-                  <circle cx="10" cy="50" r="3" fill="#FFFFFF" filter="blur(0.4px)" />
-                </svg>
-                <!-- Shape 1: Diagonal tilted needle spark -->
-                <svg
-                  v-else-if="star.shapeIndex === 1"
-                  viewBox="0 0 100 100"
-                  class="w-full h-full gold-star-sparkle transform rotate-45 filter blur-[0.3px]"
-                >
-                  <path d="M50 10 L52 45 L85 50 L52 55 L50 90 L48 55 L15 50 L48 45 Z" fill="url(#goldGrad)" />
-                  <circle cx="50" cy="50" r="2.5" fill="#FFFFFF" filter="blur(0.4px)" />
-                </svg>
-                <!-- Shape 2: Tiny fire ember bubble -->
                 <div
-                  v-else
-                  class="w-full h-full rounded-full filter blur-[0.4px] opacity-90"
-                  :style="{ background: `radial-gradient(circle, rgba(255,255,255,1) 0%, ${activeColors.primary} 50%, rgba(0,0,0,0) 80%)` }"
+                  class="w-full h-full"
+                  :style="{
+                    borderRadius: '50% 50% 45% 45% / 60% 60% 40% 40%',
+                    background: `radial-gradient(ellipse at 50% 50%, #FFFFFF 0%, ${activeColors.light} 30%, ${activeColors.primary} 70%, transparent 100%)`,
+                    filter: `drop-shadow(0 0 3px ${activeColors.glow}) blur(0.2px)`
+                  }"
                 ></div>
               </template>
+
+
+
+
+
             </div>
           </div>
         </ClientOnly>
@@ -462,8 +456,8 @@ definePageMeta({
 })
 
 const route = useRoute()
-const effectType = ref('sparks') // 'stardust' (both), 'star' (only stars), 'dust' (only bokeh bubbles), 'sparks' (flying embers), or '' (none)
-const effectColor = ref('gold') // 'gold', 'silver', 'red', 'blue', 'green', 'purple', or any hex code e.g. '#FF00FF'
+const effectType = ref('') // 'stardust' (both), 'star' (only stars), 'dust' (only bokeh bubbles), 'sparks' (flying embers), 'fireworks' (star + dust + sparks combined), or '' (none)
+const effectColor = ref('') // 'gold', 'silver', 'red', 'blue', 'green', 'purple', or any hex code e.g. '#FF00FF'
 const GACHA_TYPE = useState('GACHA_TYPE', () => null)
 const gachaType = computed(() => {
   if (route.query?.gachaType === 'external' || GACHA_TYPE.value === 'external_prize') {
@@ -718,7 +712,13 @@ const generateStars = () => {
 
   const tryAddStar = (group, size, getCoords, minDist) => {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      const { x, y, angle } = getCoords()
+      let { x, y, angle } = getCoords()
+      
+      // Override start coordinates for pearls (spawn at bottom area of circle)
+      if (effectType.value === 'pearl') {
+        x = 15 + Math.random() * 70 // 15% to 85% width
+        y = 75 + Math.random() * 20 // bottom 75% to 95% height
+      }
       
       // Check distance to all already placed stars to avoid clumping
       let collision = false
@@ -742,18 +742,57 @@ const generateStars = () => {
         
         let type = 'star'
         let shapeIndex = 0
+        let starColor = null
+        let starGlow = null
         
         if (effectType.value === 'sparks') {
-          // Sparks mode: override variables for fast elongated upward flight
           animationClass = 'animate-spark-fly'
           zIndex = 12
-          driftX = (Math.random() - 0.5) * 45 // wider horizontal spread
-          driftY = -(90 + Math.random() * 60) // high velocity upward drift
-          const rotateAngle = Math.atan2(driftY, driftX) * 180 / Math.PI + 90 // align shape rotation to velocity vector
+          driftX = (Math.random() - 0.5) * 45
+          driftY = -(90 + Math.random() * 60)
+          const rotateAngle = Math.atan2(driftY, driftX) * 180 / Math.PI + 90
           driftRotate = rotateAngle
-          shapeIndex = Math.floor(Math.random() * 3) // 0 (needle), 1 (tilted needle), 2 (ember)
-          duration = 0.6 + Math.random() * 0.7 // fast duration 0.6s to 1.3s
+          shapeIndex = Math.floor(Math.random() * 3)
+          duration = 0.6 + Math.random() * 0.7
           type = 'spark'
+        } else if (effectType.value === 'fireworks') {
+          // Fireworks mode: random mix of star sparkles, bokeh dust, and flying sparks
+          const roll = Math.random()
+          if (roll < 0.34) {
+            // --- Flying spark ember ---
+            animationClass = 'animate-spark-fly'
+            zIndex = 11
+            driftX = (Math.random() - 0.5) * 65
+            driftY = -(20 + Math.random() * 90)
+            const rotateAngle = Math.atan2(driftY, driftX) * 180 / Math.PI + 90
+            driftRotate = rotateAngle
+            shapeIndex = Math.floor(Math.random() * 3)
+            duration = 0.5 + Math.random() * 0.8
+            type = 'spark'
+          } else if (roll < 0.67) {
+            // --- Bokeh dust bubble ---
+            const animDustOpts = ['animate-fore-sparkle', 'animate-twinkle-pulse']
+            animationClass = animDustOpts[Math.floor(Math.random() * animDustOpts.length)]
+            zIndex = 10
+            driftX = (Math.random() - 0.5) * 18
+            driftY = (Math.random() - 0.5) * 18
+            driftRotate = 0
+            shapeIndex = 0
+            duration = 2.5 + Math.random() * 2.5
+            type = 'dust'
+          } else {
+            // --- Sparkle star ---
+            const animStarOpts = ['animate-fore-sparkle', 'animate-twinkle-pulse', 'animate-fast-shimmer']
+            animationClass = animStarOpts[Math.floor(Math.random() * animStarOpts.length)]
+            zIndex = 12
+            driftX = (Math.random() - 0.5) * 14
+            driftY = (Math.random() - 0.5) * 14
+            const rotateDir = Math.random() > 0.5 ? 1 : -1
+            driftRotate = rotateDir * (10 + Math.random() * 20)
+            shapeIndex = Math.floor(Math.random() * 2)
+            duration = 1.8 + Math.random() * 2.2
+            type = 'star'
+          }
         } else if (group === 'large') {
           const animOptions = ['animate-fore-sparkle', 'animate-twinkle-pulse', 'animate-fast-shimmer']
           animationClass = animOptions[Math.floor(Math.random() * animOptions.length)]
@@ -764,12 +803,11 @@ const generateStars = () => {
           driftRotate = rotateDir * (15 + Math.random() * 15)
           shapeIndex = Math.floor(Math.random() * 2)
           
-          if (effectType.value === 'dust' || effectType.value === 'aurora') {
+          if (effectType.value === 'dust') {
             type = 'dust'
           } else if (effectType.value === 'star') {
             type = 'star'
           } else {
-            // stardust: 50% chance of dust, 50% chance of star
             type = Math.random() > 0.5 ? 'dust' : 'star'
           }
         } else if (group === 'medium') {
@@ -782,11 +820,10 @@ const generateStars = () => {
           if (effectType.value === 'star') {
             shapeIndex = Math.random() > 0.5 ? 0 : 2
             type = 'star'
-          } else if (effectType.value === 'dust' || effectType.value === 'aurora') {
+          } else if (effectType.value === 'dust') {
             shapeIndex = 1
             type = 'dust'
           } else {
-            // stardust: 65% chance of dust, 35% chance of star (makes dust more visible)
             type = Math.random() < 0.65 ? 'dust' : 'star'
             if (type === 'dust') {
               shapeIndex = 1
@@ -795,24 +832,46 @@ const generateStars = () => {
             }
           }
         } else {
-          // Tiny dust stars strictly float upwards continuously (like evaporating steam)
           animationClass = 'animate-dust-float'
           zIndex = 7
-          driftX = (Math.random() - 0.5) * 8 // small horizontal sway
-          driftY = -(45 + Math.random() * 25) // strictly upward float by 45px to 70px
+          driftX = (Math.random() - 0.5) * 8
+          driftY = -(45 + Math.random() * 25)
           
           if (effectType.value === 'star') {
             shapeIndex = 0
             type = 'star'
-          } else if (effectType.value === 'dust' || effectType.value === 'aurora') {
+          } else if (effectType.value === 'dust') {
             shapeIndex = 1
             type = 'dust'
           } else {
-            // stardust: 70% chance of dust, 30% chance of star (makes dust more visible)
             type = Math.random() < 0.70 ? 'dust' : 'star'
             shapeIndex = type === 'dust' ? 1 : 0
           }
         }
+        
+        const outerStyle = {
+          left: `${x}%`,
+          top: `${y}%`,
+          width: `${size}px`,
+          height: `${size}px`,
+          transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
+          zIndex,
+          '--dest-x': `${x - 50}%`,
+          '--dest-y': `${y - 50}%`,
+          '--entrance-delay': `${Math.random() * 0.45}s`
+        }
+
+        const innerStyle = {
+          width: '100%',
+          height: '100%',
+          animationDelay: `${delay}s`,
+          animationDuration: `${duration}s`,
+          '--drift-x': `${driftX}px`,
+          '--drift-y': `${driftY}px`,
+          '--drift-rotate': `${driftRotate ? `${driftRotate}deg` : '0deg'}`
+        }
+
+        // fireworks mode uses the same drift vars as stardust/sparks — no extra block needed
         
         list.push({
           id: id++,
@@ -822,26 +881,10 @@ const generateStars = () => {
           shapeIndex,
           type,
           animationClass,
-          outerStyle: {
-            left: `${x}%`,
-            top: `${y}%`,
-            width: `${size}px`,
-            height: `${size}px`,
-            transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
-            zIndex,
-            '--dest-x': `${x - 50}%`,
-            '--dest-y': `${y - 50}%`,
-            '--entrance-delay': `${Math.random() * 0.45}s`
-          },
-          innerStyle: {
-            width: '100%',
-            height: '100%',
-            animationDelay: `${delay}s`,
-            animationDuration: `${duration}s`,
-            '--drift-x': `${driftX}px`,
-            '--drift-y': `${driftY}px`,
-            '--drift-rotate': `${driftRotate ? `${driftRotate}deg` : '0deg'}`
-          }
+          color: starColor,
+          glow: starGlow,
+          outerStyle,
+          innerStyle
         })
         return true
       }
@@ -849,8 +892,12 @@ const generateStars = () => {
     return false
   }
 
-  // 1. Large Focus Stars (Circumference: size 22px-34px, radius 38% to 48%, min distance 9.5%)
-  const largeCount = 20
+  const isSparks = effectType.value === 'sparks'
+  const isFireworks = effectType.value === 'fireworks'
+
+  // fireworks needs more particles to make all three types visible simultaneously
+  const largeCount = (isSparks || isFireworks) ? 35 : 20
+  const largeDist = (isSparks || isFireworks) ? 7.5 : 9.5
   for (let i = 0; i < largeCount; i++) {
     tryAddStar('large', 22 + Math.random() * 12, () => {
       const angle = Math.random() * 360
@@ -858,11 +905,12 @@ const generateStars = () => {
       const x = 50 + Math.cos(angle * Math.PI / 180) * radius
       const y = 50 + Math.sin(angle * Math.PI / 180) * radius
       return { x, y, angle }
-    }, 9.5)
+    }, largeDist)
   }
 
   // 2. Medium Stars (Circumference: size 12px-22px, radius 38% to 48% from center, min distance 7%)
-  const mediumCount = 40
+  const mediumCount = (isSparks || isFireworks) ? 80 : 40
+  const mediumDist = (isSparks || isFireworks) ? 5.5 : 7
   for (let i = 0; i < mediumCount; i++) {
     tryAddStar('medium', 12 + Math.random() * 10, () => {
       const angle = Math.random() * 360
@@ -870,19 +918,20 @@ const generateStars = () => {
       const x = 50 + Math.cos(angle * Math.PI / 180) * radius
       const y = 50 + Math.sin(angle * Math.PI / 180) * radius
       return { x, y, angle }
-    }, 7)
+    }, mediumDist)
   }
 
   // 3. Tiny Dust Particles (Circumference: size 4px-10px, radius 43% to 48% from center, min distance 4.5%)
-  const tinyCount = 80
+  const tinyCount = isFireworks ? 180 : (isSparks ? 140 : 80)
+  const tinyDist = (isSparks || isFireworks) ? 3.5 : 4.5
   for (let i = 0; i < tinyCount; i++) {
     tryAddStar('tiny', 4 + Math.random() * 6, () => {
       const angle = Math.random() * 360
-      const radius = 43 + Math.random() * 5 // strictly 43% to 48%
+      const radius = 43 + Math.random() * 5
       const x = 50 + Math.cos(angle * Math.PI / 180) * radius
       const y = 50 + Math.sin(angle * Math.PI / 180) * radius
       return { x, y, angle }
-    }, 4.5)
+    }, tinyDist)
   }
 
   return list
@@ -1025,8 +1074,6 @@ onMounted(() => {
 
   if (!import.meta.client) return
 
-  stars.value = generateStars()
-
   // Resolve effect settings with priority:
   //   1. useState (set by spin page middleware on normal navigation flow)
   //   2. sessionStorage (persisted for refresh on character page)
@@ -1034,9 +1081,24 @@ onMounted(() => {
   const imgFromState = useState('effect_img').value
   const satFromState = useState('effect_saturation').value
   const showAnimFromState = useState('show_reward_animation').value
+  const typeFromState = useState('effect_type').value
+  const colorFromState = useState('effect_color').value
 
   showRewardAnimation.value =
     showAnimFromState ?? Number(sessionStorage.getItem('SHOW_REWARD_ANIMATION') || '0')
+
+  const typeVal = typeFromState !== undefined && typeFromState !== null ? typeFromState : sessionStorage.getItem('EFFECT_TYPE')
+  if (typeVal !== null) {
+    effectType.value = typeVal
+  }
+
+  const colorVal = colorFromState !== undefined && colorFromState !== null ? colorFromState : sessionStorage.getItem('EFFECT_COLOR')
+  if (colorVal !== null) {
+    effectColor.value = colorVal
+  }
+
+  // Generate stars once values are fully resolved
+  stars.value = generateStars()
 
   effectImg.value =
     imgFromState ||
@@ -1469,82 +1531,90 @@ onMounted(async () => {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  filter: blur(15px);
-  opacity: 0.65;
-  mix-blend-mode: normal;
+  background: radial-gradient(circle at bottom, rgba(10, 5, 30, 0.8) 0%, rgba(5, 2, 15, 0.95) 100%);
+  filter: blur(12px);
+  opacity: 0.85;
 }
 
-.aurora-blob {
+.aurora-curtain {
   position: absolute;
-  width: 150%;
-  height: 150%;
-  top: -25%;
-  left: -25%;
-  background: radial-gradient(
-    circle at 30% 20%,
-    rgba(0, 243, 255, 0.45) 0%,
-    rgba(168, 85, 247, 0.3) 25%,
-    rgba(16, 185, 129, 0.4) 50%,
-    rgba(255, 255, 255, 0) 80%
-  );
-  animation: auroraMove1 20s ease-in-out infinite alternate;
+  bottom: -20px;
+  width: 35%;
+  height: 120%;
+  filter: blur(10px);
+  transform-origin: bottom center;
+  mix-blend-mode: screen;
 }
 
-.aurora-blob-2 {
-  position: absolute;
-  width: 160%;
-  height: 160%;
-  top: -30%;
-  left: -30%;
-  background: radial-gradient(
-    circle at 70% 80%,
-    rgba(16, 185, 129, 0.45) 0%,
-    rgba(59, 130, 246, 0.3) 30%,
-    rgba(236, 72, 153, 0.25) 60%,
-    rgba(255, 255, 255, 0) 90%
-  );
-  animation: auroraMove2 25s ease-in-out infinite alternate;
+.curtain-1 {
+  left: 5%;
+  background: linear-gradient(to top, rgba(16, 185, 129, 0) 0%, rgba(16, 185, 129, 0.55) 40%, rgba(0, 243, 255, 0.3) 75%, rgba(255, 255, 255, 0) 100%);
+  transform: skewX(-12deg);
+  animation: swayCurtain1 10s ease-in-out infinite alternate;
 }
 
-.aurora-blob-3 {
-  position: absolute;
-  width: 140%;
-  height: 140%;
-  top: -20%;
-  left: -20%;
-  background: radial-gradient(
-    circle at 40% 70%,
-    rgba(168, 85, 247, 0.45) 0%,
-    rgba(0, 243, 255, 0.35) 40%,
-    rgba(255, 255, 255, 0) 80%
-  );
-  animation: auroraMove3 18s ease-in-out infinite alternate;
+.curtain-2 {
+  left: 30%;
+  background: linear-gradient(to top, rgba(168, 85, 247, 0) 0%, rgba(168, 85, 247, 0.5) 45%, rgba(59, 130, 246, 0.3) 80%, rgba(255, 255, 255, 0) 100%);
+  transform: skewX(-15deg);
+  animation: swayCurtain2 12s ease-in-out infinite alternate;
 }
 
-@keyframes auroraMove1 {
+.curtain-3 {
+  left: 55%;
+  background: linear-gradient(to top, rgba(16, 185, 129, 0) 0%, rgba(16, 185, 129, 0.55) 40%, rgba(168, 85, 247, 0.3) 75%, rgba(255, 255, 255, 0) 100%);
+  transform: skewX(-10deg);
+  animation: swayCurtain3 9s ease-in-out infinite alternate;
+}
+
+.curtain-4 {
+  left: 75%;
+  background: linear-gradient(to top, rgba(0, 243, 255, 0) 0%, rgba(0, 243, 255, 0.45) 50%, rgba(59, 130, 246, 0.3) 80%, rgba(255, 255, 255, 0) 100%);
+  transform: skewX(-18deg);
+  animation: swayCurtain4 14s ease-in-out infinite alternate;
+}
+
+@keyframes swayCurtain1 {
   0% {
-    transform: rotate(0deg) translate(0, 0) scale(1);
+    transform: skewX(-12deg) scaleX(1);
+    opacity: 0.65;
   }
   100% {
-    transform: rotate(180deg) translate(5%, 8%) scale(1.1);
+    transform: skewX(-4deg) scaleX(1.2);
+    opacity: 0.95;
   }
 }
 
-@keyframes auroraMove2 {
+@keyframes swayCurtain2 {
   0% {
-    transform: rotate(0deg) translate(0, 0) scale(1.1);
+    transform: skewX(-15deg) scaleX(1.1);
+    opacity: 0.55;
   }
   100% {
-    transform: rotate(-120deg) translate(-8%, -5%) scale(0.9);
+    transform: skewX(-8deg) scaleX(0.9);
+    opacity: 0.85;
   }
 }
 
-@keyframes auroraMove3 {
+@keyframes swayCurtain3 {
   0% {
-    transform: rotate(0deg) translate(0, 0) scale(1);
+    transform: skewX(-10deg) scaleX(0.9);
+    opacity: 0.75;
   }
   100% {
-    transform: rotate(90deg) translate(4%, -6%) scale(1.15);
+    transform: skewX(-16deg) scaleX(1.15);
+    opacity: 0.95;
+  }
+}
+
+@keyframes swayCurtain4 {
+  0% {
+    transform: skewX(-18deg) scaleX(1);
+    opacity: 0.45;
+  }
+  100% {
+    transform: skewX(-10deg) scaleX(1.3);
+    opacity: 0.85;
   }
 }
 
@@ -1552,19 +1622,113 @@ onMounted(async () => {
 @keyframes flySpark {
   0% {
     opacity: 0;
-    transform: translate(0, 0) scaleX(0.3) scaleY(0.3) rotate(0deg);
+    transform: translate(0, 0) rotate(var(--drift-rotate, 0deg)) scaleX(0.45) scaleY(0.45);
   }
   15% {
     opacity: 1;
-    transform: translate(calc(var(--drift-x) * 0.15), calc(var(--drift-y) * 0.15)) scaleX(1) scaleY(1.6) rotate(var(--drift-rotate, 0deg));
+    transform: translate(calc(var(--drift-x) * 0.15), calc(var(--drift-y) * 0.15)) rotate(var(--drift-rotate, 0deg)) scaleX(0.85) scaleY(1.95);
   }
   100% {
     opacity: 0;
-    transform: translate(var(--drift-x), var(--drift-y)) scaleX(0.08) scaleY(2.2) rotate(var(--drift-rotate, 0deg));
+    transform: translate(var(--drift-x), var(--drift-y)) rotate(var(--drift-rotate, 0deg)) scaleX(0.12) scaleY(3.1);
   }
 }
 
 .animate-spark-fly {
-  animation: flySpark var(--spark-dur, 1.1s) cubic-bezier(0.1, 0.8, 0.3, 1) infinite;
+  animation-name: flySpark;
+  animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
+  animation-iteration-count: infinite;
+}
+
+/* Portal Swirling Cosmic Vortex Styles */
+.portal-container {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  filter: blur(8px);
+}
+.portal-spiral {
+  position: absolute;
+  inset: -15%;
+  background: conic-gradient(from 0deg, rgba(168, 85, 247, 0.35) 0%, rgba(59, 130, 246, 0.35) 25%, rgba(236, 72, 153, 0.35) 50%, rgba(168, 85, 247, 0.35) 100%);
+  filter: blur(14px);
+  animation: rotateRays 14s linear infinite;
+}
+.portal-glow {
+  position: absolute;
+  inset: 20%;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.4) 0%, rgba(0, 0, 0, 0) 70%);
+  filter: blur(10px);
+}
+
+@keyframes portalOrbit {
+  0% {
+    transform: rotate(var(--portal-start-angle, 0deg)) translate(var(--portal-radius, 40%)) rotate(calc(-1 * var(--portal-start-angle, 0deg))) scale(0.35);
+    opacity: 0;
+  }
+  15%, 85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: rotate(calc(var(--portal-start-angle, 0deg) + 360deg)) translate(var(--portal-radius, 40%)) rotate(calc(-1 * (var(--portal-start-angle, 0deg) + 360deg))) scale(1.05);
+    opacity: 0;
+  }
+}
+.animate-portal-orbit {
+  animation: portalOrbit var(--portal-dur, 6s) linear infinite;
+}
+
+
+/* Underwater Floating Pearls with Wobble sway */
+@keyframes pearlFloat {
+  0% {
+    transform: translate(0, 40px) scale(0.35);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  25% {
+    transform: translate(var(--bubble-wobble-x, 8px), calc(var(--drift-y) * 0.25)) scale(0.85);
+  }
+  50% {
+    transform: translate(calc(var(--bubble-wobble-x, 8px) * -1.1), calc(var(--drift-y) * 0.5)) scale(1.05);
+  }
+  75% {
+    transform: translate(calc(var(--bubble-wobble-x, 8px) * 0.8), calc(var(--drift-y) * 0.75)) scale(0.95);
+  }
+  90% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(0, var(--drift-y)) scale(1.25);
+    opacity: 0;
+  }
+}
+.animate-pearl-float {
+  animation: pearlFloat var(--bubble-dur, 4.5s) ease-in-out infinite;
+}
+
+/* Lightning Arc Crackles */
+.lightning-branch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: rotate(var(--lightning-rot, 0deg));
+  animation: lightningFlash 3s ease-in-out infinite;
+  animation-delay: var(--lightning-delay, 0s);
+}
+
+@keyframes lightningFlash {
+  0%, 88%, 91%, 95%, 98%, 100% {
+    opacity: 0;
+    transform: scale(0.95) rotate(var(--lightning-rot, 0deg));
+  }
+  89%, 93%, 97% {
+    opacity: 0.85;
+    transform: scale(1.03) rotate(var(--lightning-rot, 0deg));
+  }
 }
 </style>
